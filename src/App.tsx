@@ -146,25 +146,39 @@ export function App() {
             setAuthState('ok');
             if (data.authenticated && data.cloudConfigured && navigator.onLine) {
               try {
-                const syncRes = await fetch('/api/sync');
-                if (syncRes.ok) {
-                  const syncData = (await syncRes.json()) as {
-                    cloudConfigured?: boolean;
-                    trips?: Trip[];
-                  };
-                  if (syncData.cloudConfigured && Array.isArray(syncData.trips) && syncData.trips.length > 0) {
-                    setTrips(syncData.trips);
-                    await saveTripsToIdb(syncData.trips);
-                    const savedId = localStorage.getItem('tp_active_trip');
-                    const preferred =
-                      syncData.trips.find((t) => t.id === savedId && !t.archived) ||
-                      syncData.trips.find((t) => !t.archived) ||
-                      syncData.trips[0];
-                    if (preferred) {
-                      setActiveTripId(preferred.id);
-                      setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
-                    }
+                const hasPending = await getMetaFlag('pending_sync');
+                if (hasPending && local.length > 0) {
+                  setSyncStatus('syncing');
+                  const pushRes = await fetch('/api/sync', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trips: local }),
+                  });
+                  if (pushRes.ok) {
+                    await setMetaFlag('pending_sync', false);
                     setSyncStatus('synced');
+                  }
+                } else {
+                  const syncRes = await fetch('/api/sync');
+                  if (syncRes.ok) {
+                    const syncData = (await syncRes.json()) as {
+                      cloudConfigured?: boolean;
+                      trips?: Trip[];
+                    };
+                    if (syncData.cloudConfigured && Array.isArray(syncData.trips) && syncData.trips.length > 0) {
+                      setTrips(syncData.trips);
+                      await saveTripsToIdb(syncData.trips);
+                      const savedId = localStorage.getItem('tp_active_trip');
+                      const preferred =
+                        syncData.trips.find((t) => t.id === savedId && !t.archived) ||
+                        syncData.trips.find((t) => !t.archived) ||
+                        syncData.trips[0];
+                      if (preferred) {
+                        setActiveTripId(preferred.id);
+                        setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
+                      }
+                      setSyncStatus('synced');
+                    }
                   }
                 }
               } catch {
@@ -193,6 +207,7 @@ export function App() {
   const persistTrips = useCallback(async (nextTrips: Trip[]) => {
     setTrips(nextTrips);
     await saveTripsToIdb(nextTrips);
+    await setMetaFlag('pending_sync', true);
 
     if (navigator.onLine && cloudEnabled) {
       try {
@@ -204,7 +219,12 @@ export function App() {
         });
         if (res.ok) {
           const data = (await res.json()) as { cloudConfigured?: boolean };
-          setSyncStatus(data.cloudConfigured === false ? 'local' : 'synced');
+          if (data.cloudConfigured !== false) {
+            await setMetaFlag('pending_sync', false);
+            setSyncStatus('synced');
+          } else {
+            setSyncStatus('local');
+          }
         } else {
           setSyncStatus('local');
         }

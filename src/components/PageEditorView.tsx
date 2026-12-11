@@ -46,7 +46,7 @@ interface PageEditorViewProps {
   onDeleteComment?: (commentId: string) => void;
 }
 
-async function compressImageToDataUrl(file: File, maxWidth = 1000): Promise<string> {
+async function compressImageToDataUrl(file: File, maxWidth = 800): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
     const url = URL.createObjectURL(file);
@@ -62,7 +62,7 @@ async function compressImageToDataUrl(file: File, maxWidth = 1000): Promise<stri
         return;
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.78));
+      resolve(canvas.toDataURL('image/jpeg', 0.68));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
