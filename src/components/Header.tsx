@@ -9,6 +9,7 @@ import {
   EyeOff,
   FileUp,
   Lock,
+  MessageSquare,
   Pencil,
   Plus,
   RotateCcw,
@@ -389,13 +390,20 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               title={showComments ? '隱藏頁面上的留言標記' : '顯示頁面上的留言標記'}
               onClick={onToggleShowComments}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
+              className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
                 showComments
                   ? 'shadow-embedded bg-white text-[#8a2233]'
-                  : 'shadow-embedded bg-white text-[#6b6a72]/60'
+                  : 'shadow-embedded bg-white text-[#6b6a72]/55'
               }`}
             >
-              {showComments ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+              <MessageSquare className="h-4 w-4" />
+              <span className="absolute bottom-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white">
+                {showComments ? (
+                  <Eye className="h-2.5 w-2.5" />
+                ) : (
+                  <EyeOff className="h-2.5 w-2.5" />
+                )}
+              </span>
             </button>
           )}
 
@@ -403,7 +411,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleEditMode}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all ${
               editMode
                 ? 'bg-[#8a2233] text-white'
                 : 'shadow-embedded bg-white text-[#17161a]'
