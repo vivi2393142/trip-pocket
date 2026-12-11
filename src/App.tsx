@@ -100,6 +100,23 @@ export function App() {
   useEffect(() => {
     (async () => {
       if (shareTokenParam) {
+        const cacheKey = `tp_shared_cache_${shareTokenParam}`;
+        let hasCachedShare = false;
+        try {
+          const cachedRaw = localStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const cachedTrip = JSON.parse(cachedRaw) as Trip;
+            if (cachedTrip?.id) {
+              setSharedTrip(cachedTrip);
+              setActiveSectionKey(cachedTrip.sections[0]?.key || 'itinerary');
+              setReady(true);
+              hasCachedShare = true;
+            }
+          }
+        } catch {
+          // ignore invalid cache
+        }
+
         initLiffAndGetDisplayName().then((displayName) => {
           if (!displayName) return;
           try {
@@ -116,19 +133,43 @@ export function App() {
             const data = (await res.json()) as { cloudConfigured?: boolean; trip?: Trip | null; error?: string };
             if (data.trip) {
               setSharedTrip(data.trip);
-              setActiveSectionKey(data.trip.sections[0]?.key || 'itinerary');
+              if (!hasCachedShare) {
+                setActiveSectionKey(data.trip.sections[0]?.key || 'itinerary');
+              }
+              try {
+                localStorage.setItem(cacheKey, JSON.stringify(data.trip));
+              } catch {
+                // ignore quota errors
+              }
               setReady(true);
               return;
             }
             if (data.cloudConfigured) {
+              try {
+                localStorage.removeItem(cacheKey);
+              } catch {
+                // ignore
+              }
+              setSharedTrip(null);
               setShareError(data.error || '找不到分享的旅程或連結已關閉');
               setReady(true);
               return;
             }
+          } else if (res.status === 404) {
+            try {
+              localStorage.removeItem(cacheKey);
+            } catch {
+              // ignore
+            }
+            setSharedTrip(null);
+            setShareError('找不到分享的旅程或連結已關閉');
+            setReady(true);
+            return;
           }
         } catch {
-          // Fallback to local IndexedDB preview for localhost dev
+          // Offline or fallback below
         }
+        if (hasCachedShare) return;
         const local = await loadTripsFromIdb();
         const found = local.find((t) => t.shareToken === shareTokenParam);
         if (found) {
