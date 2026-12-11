@@ -649,6 +649,15 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                           placeThumb: null,
                         });
                       }}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData?.getData('text')?.trim();
+                        if (pasted && /^https?:\/\//i.test(pasted)) {
+                          window.setTimeout(
+                            () => onFetchOgThumb(activeDay.id, editingEntry.id, pasted),
+                            50,
+                          );
+                        }
+                      }}
                       onBlur={(e) => {
                         const url = e.target.value.trim();
                         if (url && /^https?:\/\//i.test(url)) {

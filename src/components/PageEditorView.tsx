@@ -96,6 +96,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   readOnlyRef.current = readOnly;
   const onChangeContentRef = useRef(onChangeContent);
   onChangeContentRef.current = onChangeContent;
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
   const htmlContent = markdownToTiptapHtml(content);
 
@@ -107,7 +108,30 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
       TaskList,
       TaskItem.configure({
         nested: true,
-        onReadOnlyChecked: () => !readOnlyRef.current,
+        onReadOnlyChecked: (node, checked) => {
+          if (readOnlyRef.current) return false;
+          const ed = editorRef.current;
+          if (!ed) return false;
+          let targetPos: number | null = null;
+          ed.state.doc.descendants((n, pos) => {
+            if (n === node) {
+              targetPos = pos;
+              return false;
+            }
+            return true;
+          });
+          if (targetPos === null) return false;
+          const tr = ed.state.tr.setNodeMarkup(targetPos, undefined, {
+            ...node.attrs,
+            checked,
+          });
+          ed.view.dispatch(tr);
+          const html = ed.getHTML();
+          const textOnly = ed.getText().trim();
+          const hasImg = html.includes('<img');
+          onChangeContentRef.current(textOnly || hasImg ? html : '');
+          return true;
+        },
       }),
       Highlight,
       Link.configure({
@@ -135,6 +159,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
       onChangeContentRef.current(textOnly || hasImg ? html : '');
     },
   });
+  editorRef.current = editor;
 
   // Sync editable state when toggling Browse <-> Edit
   useEffect(() => {

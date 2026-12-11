@@ -57,6 +57,7 @@ export function App() {
   };
   const [jumpTarget, setJumpTarget] = useState<{ dayId: string; entryId?: string; nonce: number } | null>(null);
   const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const fetchedOgKeysRef = useRef<Set<string>>(new Set());
   const shareTokenParam = getShareTokenFromLocation();
   const inLiff = isLiffBrowser();
 
@@ -492,13 +493,20 @@ export function App() {
     }
   };
 
-  // Auto-fetch missing og:image thumbnails once per entry when online
+  // Auto-fetch missing og:image thumbnails & titles once per entry when online
   useEffect(() => {
     if (!activeTrip || !navigator.onLine) return;
     const pending: Array<{ dayId: string; entryId: string; url: string }> = [];
     for (const d of activeTrip.days) {
       for (const e of d.entries) {
-        if (e.placeUrl && e.placeThumb === null && /^https?:\/\//i.test(e.placeUrl)) {
+        const cacheKey = `${e.id}:${e.placeUrl}`;
+        if (
+          e.placeUrl &&
+          (e.placeThumb === null || !e.placeName.trim()) &&
+          /^https?:\/\//i.test(e.placeUrl) &&
+          !fetchedOgKeysRef.current.has(cacheKey)
+        ) {
+          fetchedOgKeysRef.current.add(cacheKey);
           pending.push({ dayId: d.id, entryId: e.id, url: e.placeUrl });
         }
       }
@@ -507,15 +515,21 @@ export function App() {
 
     let cancelled = false;
     (async () => {
-      const updates = new Map<string, string>();
+      const updates = new Map<string, { imageUrl?: string; title?: string }>();
       await Promise.all(
         pending.slice(0, 8).map(async (item) => {
           try {
             const res = await fetch(`/api/og?url=${encodeURIComponent(item.url)}`);
             if (!res.ok) return;
-            const data = (await res.json()) as { imageUrl?: string | null };
-            if (data.imageUrl) {
-              updates.set(item.entryId, data.imageUrl);
+            const data = (await res.json()) as {
+              imageUrl?: string | null;
+              title?: string | null;
+            };
+            if (data.imageUrl || data.title) {
+              updates.set(item.entryId, {
+                imageUrl: data.imageUrl || undefined,
+                title: data.title || undefined,
+              });
             }
           } catch {
             // ignore
@@ -531,9 +545,15 @@ export function App() {
                 ...t,
                 days: t.days.map((d) => ({
                   ...d,
-                  entries: d.entries.map((e) =>
-                    updates.has(e.id) ? { ...e, placeThumb: updates.get(e.id)! } : e,
-                  ),
+                  entries: d.entries.map((e) => {
+                    const u = updates.get(e.id);
+                    if (!u) return e;
+                    return {
+                      ...e,
+                      placeThumb: u.imageUrl ?? e.placeThumb,
+                      placeName: !e.placeName.trim() && u.title ? u.title : e.placeName,
+                    };
+                  }),
                 })),
               },
         );
@@ -609,8 +629,8 @@ export function App() {
     try {
       const res = await fetch(`/api/og?url=${encodeURIComponent(url)}`);
       if (!res.ok) return;
-      const data = (await res.json()) as { imageUrl?: string | null };
-      if (data.imageUrl) {
+      const data = (await res.json()) as { imageUrl?: string | null; title?: string | null };
+      if (data.imageUrl || data.title) {
         updateActiveTrip((trip) => ({
           ...trip,
           days: trip.days.map((d) =>
@@ -619,7 +639,14 @@ export function App() {
               : {
                   ...d,
                   entries: d.entries.map((e) =>
-                    e.id === entryId ? { ...e, placeThumb: data.imageUrl || null } : e,
+                    e.id === entryId
+                      ? {
+                          ...e,
+                          placeThumb: data.imageUrl || e.placeThumb,
+                          placeName:
+                            !e.placeName.trim() && data.title ? data.title : e.placeName,
+                        }
+                      : e,
                   ),
                 },
           ),
