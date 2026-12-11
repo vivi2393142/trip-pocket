@@ -529,7 +529,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="shadow-embedded safe-bottom max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 sm:rounded-2xl"
+              className="no-scrollbar shadow-embedded safe-bottom max-h-[92dvh] w-full max-w-lg overscroll-contain overflow-y-auto rounded-t-2xl bg-white p-4 sm:rounded-2xl"
             >
               <div className="mb-3 flex items-center justify-between border-b border-[#e3e1dd] pb-2.5">
                 <h3 className="font-serif-display text-sm font-semibold text-[#17161a]">
@@ -544,7 +544,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <TimeField
                     label="開始時間"
