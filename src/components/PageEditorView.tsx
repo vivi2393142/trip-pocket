@@ -115,7 +115,9 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
           rel: 'noopener noreferrer',
         },
       }),
-      Image,
+      Image.configure({
+        allowBase64: true,
+      }),
     ],
     content: htmlContent,
     editable: editMode,
