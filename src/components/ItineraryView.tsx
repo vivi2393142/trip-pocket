@@ -392,7 +392,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                                 targetLabel: entry.text,
                               });
                             }}
-                            className={`mt-0.5 flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                            className={`mt-[1px] flex h-[20px] shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium leading-none transition-colors ${
                               commentMode
                                 ? entryCount > 0
                                   ? 'bg-[#8a2233] text-white'
