@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Clock, X } from 'lucide-react';
 
 interface TimeFieldProps {
@@ -8,7 +8,92 @@ interface TimeFieldProps {
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+const ITEM_HEIGHT = 36;
+
+interface WheelColumnProps {
+  items: string[];
+  value: string;
+  onSelect: (val: string) => void;
+  label: string;
+}
+
+const WheelColumn: React.FC<WheelColumnProps> = ({ items, value, onSelect, label }) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  const scrollTimerRef = useRef<number | null>(null);
+  const isProgrammaticRef = useRef(false);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const idx = Math.max(0, items.indexOf(value));
+    isProgrammaticRef.current = true;
+    el.scrollTop = idx * ITEM_HEIGHT;
+    const t = window.setTimeout(() => {
+      isProgrammaticRef.current = false;
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [items, value]);
+
+  const handleScroll = () => {
+    if (isProgrammaticRef.current) return;
+    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = window.setTimeout(() => {
+      const el = listRef.current;
+      if (!el) return;
+      const idx = Math.min(
+        items.length - 1,
+        Math.max(0, Math.round(el.scrollTop / ITEM_HEIGHT)),
+      );
+      const next = items[idx];
+      if (next && next !== value) {
+        onSelect(next);
+      }
+    }, 60);
+  };
+
+  const scrollToItem = (idx: number) => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTo({ top: idx * ITEM_HEIGHT, behavior: 'smooth' });
+    onSelect(items[idx]);
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <span className="mb-1 text-[11px] font-medium text-[#6b6a72]">{label}</span>
+      <div className="relative h-[180px] w-full overflow-hidden">
+        {/* Center iOS selection band */}
+        <div className="pointer-events-none absolute inset-x-1 top-[72px] h-[36px] rounded-lg bg-[#f5f4f2] ring-1 ring-[#e3e1dd]" />
+
+        <div
+          ref={listRef}
+          onScroll={handleScroll}
+          className="no-scrollbar relative z-10 h-full snap-y snap-mandatory overflow-y-auto py-[72px]"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {items.map((item, idx) => {
+            const active = item === value;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => scrollToItem(idx)}
+                className={`font-mono-tech flex h-[36px] w-full snap-center items-center justify-center text-base transition-all ${
+                  active
+                    ? 'scale-105 font-bold text-[#17161a]'
+                    : 'text-[#6b6a72]/55 hover:text-[#17161a]'
+                }`}
+              >
+                {item}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange }) => {
   const [open, setOpen] = useState(false);
@@ -19,12 +104,6 @@ export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange }) 
     setHour(value.length === 4 ? value.slice(0, 2) : '09');
     setMinute(value.length === 4 ? value.slice(2, 4) : '00');
     setOpen(true);
-  };
-
-  const applyTime = (h: string, m: string) => {
-    setHour(h);
-    setMinute(m);
-    onChange(`${h}${m}`);
   };
 
   return (
@@ -67,50 +146,13 @@ export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange }) 
                 {label}
               </span>
               <span className="font-mono-tech text-base font-bold text-[#8a2233]">
-                {hour}{minute}
+                {hour}:{minute}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="mb-1 text-center text-[11px] text-[#6b6a72]">時</div>
-                <div className="grid max-h-56 grid-cols-4 gap-1 overflow-y-auto p-0.5">
-                  {HOURS.map((h) => (
-                    <button
-                      key={h}
-                      type="button"
-                      onClick={() => applyTime(h, minute)}
-                      className={`font-mono-tech rounded-md py-1.5 text-xs transition-colors ${
-                        hour === h
-                          ? 'bg-[#8a2233] font-bold text-white'
-                          : 'bg-[#f5f4f2] text-[#17161a] hover:bg-[#e3e1dd]'
-                      }`}
-                    >
-                      {h}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1 text-center text-[11px] text-[#6b6a72]">分</div>
-                <div className="grid max-h-56 grid-cols-3 gap-1 overflow-y-auto p-0.5">
-                  {MINUTES.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => applyTime(hour, m)}
-                      className={`font-mono-tech rounded-md py-1.5 text-xs transition-colors ${
-                        minute === m
-                          ? 'bg-[#8a2233] font-bold text-white'
-                          : 'bg-[#f5f4f2] text-[#17161a] hover:bg-[#e3e1dd]'
-                      }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="grid grid-cols-2 gap-2 px-4">
+              <WheelColumn items={HOURS} value={hour} onSelect={setHour} label="時" />
+              <WheelColumn items={MINUTES} value={minute} onSelect={setMinute} label="分" />
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[#e3e1dd] pt-3">
@@ -130,7 +172,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange }) 
                   onChange(`${hour}${minute}`);
                   setOpen(false);
                 }}
-                className="rounded-lg bg-[#17161a] px-4 py-1.5 text-xs font-medium text-white"
+                className="rounded-lg bg-[#8a2233] px-4 py-1.5 text-xs font-medium text-white"
               >
                 確定
               </button>

@@ -170,7 +170,6 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                             )}
                           </button>
                         )}
-                        <span className="w-10 text-center text-[11px] text-[#6b6a72]">固定</span>
                       </div>
                     ) : (
                       <div className="flex shrink-0 items-center gap-0.5">
@@ -237,7 +236,7 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="例如：行李、購物、注意、想去"
-                  className="flex-1 rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-2.5 py-1.5 text-sm focus:border-[#8a2233] focus:outline-none"
+                  className="h-9 flex-1 rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-2.5 text-sm focus:border-[#8a2233] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -248,7 +247,7 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                     setManageOpen(false);
                   }}
                   disabled={!newTitle.trim()}
-                  className="flex shrink-0 items-center gap-1 rounded-lg bg-[#8a2233] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                  className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#8a2233] px-3 text-xs font-medium text-white disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   新增
@@ -268,7 +267,7 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                       setManageOpen(false);
                     }
                   }}
-                  className="w-full rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-2.5 py-1.5 text-xs text-[#17161a] focus:border-[#8a2233] focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-2.5 text-sm text-[#17161a] focus:border-[#8a2233] focus:outline-none"
                 >
                   <option value="">或直接複製其他旅程的分頁...</option>
                   {copySources.map((s) => (
