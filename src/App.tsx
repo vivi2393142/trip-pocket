@@ -115,12 +115,16 @@ export function App() {
       setTrips(local);
       if (local.length > 0) {
         const savedId = localStorage.getItem('tp_active_trip');
+        const savedSec = localStorage.getItem('tp_active_section');
         const preferred =
           local.find((t) => t.id === savedId && !t.archived) ||
           local.find((t) => !t.archived) ||
           local[0];
         setActiveTripId(preferred.id);
-        setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
+        const hasSavedSec =
+          savedSec &&
+          (savedSec === '__comments__' || preferred.sections.some((s) => s.key === savedSec));
+        setActiveSectionKey(hasSavedSec ? savedSec : preferred.sections[0]?.key || 'itinerary');
       }
       setReady(true);
 
@@ -169,13 +173,20 @@ export function App() {
                       setTrips(syncData.trips);
                       await saveTripsToIdb(syncData.trips);
                       const savedId = localStorage.getItem('tp_active_trip');
+                      const savedSec = localStorage.getItem('tp_active_section');
                       const preferred =
                         syncData.trips.find((t) => t.id === savedId && !t.archived) ||
                         syncData.trips.find((t) => !t.archived) ||
                         syncData.trips[0];
                       if (preferred) {
                         setActiveTripId(preferred.id);
-                        setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
+                        const hasSavedSec =
+                          savedSec &&
+                          (savedSec === '__comments__' ||
+                            preferred.sections.some((s) => s.key === savedSec));
+                        setActiveSectionKey(
+                          hasSavedSec ? savedSec : preferred.sections[0]?.key || 'itinerary',
+                        );
                       }
                       setSyncStatus('synced');
                     }
@@ -192,6 +203,15 @@ export function App() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (!ready || !activeSectionKey) return;
+    try {
+      localStorage.setItem('tp_active_section', activeSectionKey);
+    } catch {
+      // ignore
+    }
+  }, [ready, activeSectionKey]);
 
   useEffect(() => {
     const onOnline = () => setSyncStatus('local');
