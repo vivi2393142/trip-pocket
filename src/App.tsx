@@ -550,8 +550,8 @@ export function App() {
                 <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a2233]">
                   {sharedTrip.datesLabel || 'SHARED TRIP'}
                 </span>
-                <span className="rounded bg-[#ededeb] px-1.5 py-0.5 text-[10px] text-[#6b6a72]">
-                  唯讀分享
+                <span className="font-mono-tech rounded bg-[#ededeb] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[#6b6a72]">
+                  READ ONLY
                 </span>
               </div>
               <h1 className="font-serif-display truncate text-lg font-medium leading-tight text-[#17161a]">
