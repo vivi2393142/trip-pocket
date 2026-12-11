@@ -451,14 +451,15 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             {entry.placeThumb &&
                             !entry.placeThumb.includes('maps_512dp.png') &&
                             !entry.placeThumb.includes('maps/about/images/icons/') ? (
-                              entry.placeThumb.includes('googleusercontent.com') &&
-                              /maps\.app\.goo\.gl|google\.com\/maps/i.test(entry.placeUrl) ? (
+                              /maps\.app\.goo\.gl|google\.com\/maps|goo\.gl\/maps/i.test(
+                                entry.placeUrl,
+                              ) || entry.placeThumb.includes('googleusercontent.com/grass-cs/') ? (
                                 <div
                                   role="img"
                                   aria-label={entry.placeName || '地點預覽'}
                                   className="h-10 w-10 shrink-0 rounded-md bg-[#f5f4f2] bg-no-repeat"
                                   style={{
-                                    backgroundImage: `url(${entry.placeThumb})`,
+                                    backgroundImage: `url("${entry.placeThumb}")`,
                                     backgroundSize: '208% 208%',
                                     backgroundPosition: '0% 0%',
                                   }}
