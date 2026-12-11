@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lock, MessageSquarePlus } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { CommentsBoardView } from './components/CommentsBoardView';
@@ -56,8 +56,41 @@ export function App() {
     });
   };
   const [jumpTarget, setJumpTarget] = useState<{ dayId: string; entryId?: string; nonce: number } | null>(null);
+  const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const shareTokenParam = getShareTokenFromLocation();
   const inLiff = isLiffBrowser();
+
+  const makeTabSwipeHandlers = (
+    sections: Trip['sections'],
+    currentKey: string,
+    disabled: boolean,
+  ) => {
+    if (disabled) return {};
+    const orderedKeys = [...sections.map((s) => s.key), '__comments__'];
+    return {
+      onTouchStart: (e: React.TouchEvent) => {
+        if (e.touches.length !== 1) return;
+        tabSwipeStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+        };
+      },
+      onTouchEnd: (e: React.TouchEvent) => {
+        const start = tabSwipeStartRef.current;
+        tabSwipeStartRef.current = null;
+        if (!start || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        const idx = orderedKeys.indexOf(currentKey);
+        if (idx === -1) return;
+        const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < orderedKeys.length) {
+          setActiveSectionKey(orderedKeys[nextIdx]);
+        }
+      },
+    };
+  };
 
   // Initial load: Handle ?share= read-only view OR normal Local-First IndexedDB
   useEffect(() => {
@@ -645,7 +678,14 @@ export function App() {
           onReorderSections={() => {}}
         />
 
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <main
+          {...makeTabSwipeHandlers(
+            sharedTrip.sections,
+            activeSectionKey === '__comments__' ? '__comments__' : sharedSection?.key || '',
+            activeSectionKey !== '__comments__' && sharedSection?.type === 'itinerary',
+          )}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
           {activeSectionKey === '__comments__' ? (
             <CommentsBoardView
               trip={sharedTrip}
@@ -866,7 +906,14 @@ export function App() {
             }
           />
 
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <main
+            {...makeTabSwipeHandlers(
+              activeTrip.sections,
+              activeSectionKey === '__comments__' ? '__comments__' : activeSection?.key || '',
+              editMode || (activeSectionKey !== '__comments__' && activeSection?.type === 'itinerary'),
+            )}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
             {activeSectionKey === '__comments__' ? (
               <CommentsBoardView
                 trip={activeTrip}
