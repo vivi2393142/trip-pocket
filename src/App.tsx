@@ -81,7 +81,7 @@ export function App() {
         if (!start || e.changedTouches.length !== 1) return;
         const dx = e.changedTouches[0].clientX - start.x;
         const dy = e.changedTouches[0].clientY - start.y;
-        if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
         const idx = orderedKeys.indexOf(currentKey);
         if (idx === -1) return;
         const nextIdx = dx < 0 ? idx + 1 : idx - 1;

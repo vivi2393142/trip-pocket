@@ -59,13 +59,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   <meta property="og:type" content="website" />
   <meta property="og:title" content="${escapeHtml(ogTitle)}" />
   <meta property="og:description" content="${escapeHtml(ogDesc)}" />
-  <meta property="og:image" content="${escapeHtml(origin)}/og-image.png" />
+  <meta property="og:image" content="${escapeHtml(origin)}/og-image.png?v=2" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeHtml(ogTitle)}" />
   <meta name="twitter:description" content="${escapeHtml(ogDesc)}" />
-  <meta name="twitter:image" content="${escapeHtml(origin)}/og-image.png" />
+  <meta name="twitter:image" content="${escapeHtml(origin)}/og-image.png?v=2" />
 </head>
 <body></body>
 </html>`;
