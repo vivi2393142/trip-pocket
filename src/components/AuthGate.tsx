@@ -67,7 +67,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#f5f4f2] text-[#8a2233]">
           <Lock className="h-5 w-5" />
         </div>
-        <h1 className="font-serif-display mt-3 text-xl font-medium text-[#17161a]">TripPocket</h1>
+        <h1 className="font-serif-display mt-3 text-xl font-medium text-[#17161a]">Trip Pocket</h1>
         <p className="mt-1 text-xs text-[#6b6a72]">登入個人帳號以存取與同步行程</p>
 
         {googleEnabled && (

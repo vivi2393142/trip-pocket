@@ -69,8 +69,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'TripPocket — 個人旅行筆記',
-        short_name: 'TripPocket',
+        name: 'Trip Pocket — 個人旅行筆記',
+        short_name: 'Trip Pocket',
         description: '極簡個人旅行規劃 PWA：防誤觸瀏覽、結構固定、離線可看',
         theme_color: '#f5f4f2',
         background_color: '#f5f4f2',

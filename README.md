@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="./public/icon.svg" alt="TripPocket Logo" width="72" height="72" />
-  <h1>TripPocket</h1>
+  <img src="./public/icon.svg" alt="Trip Pocket Logo" width="72" height="72" />
+  <h1>Trip Pocket</h1>
   <p>取代 iPhone 備忘錄的個人極簡旅行規劃 PWA — 瀏覽防誤觸、結構固定、離線可看</p>
 </div>
 
