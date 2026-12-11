@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, EyeOff, MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { CommentsBoardView } from './components/CommentsBoardView';
 import { Header } from './components/Header';
@@ -559,37 +559,18 @@ export function App() {
               </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                title={showComments ? '隱藏頁面上的留言標記' : '顯示頁面上的留言標記'}
-                onClick={toggleShowComments}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
-                  showComments || commentMode
-                    ? 'shadow-embedded bg-white text-[#8a2233]'
-                    : 'shadow-embedded bg-white text-[#6b6a72]/60'
-                }`}
-              >
-                {showComments || commentMode ? (
-                  <Eye className="h-4 w-4" />
-                ) : (
-                  <EyeOff className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCommentMode((v) => !v)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                  commentMode
-                    ? 'bg-[#8a2233] text-white'
-                    : 'shadow-embedded border border-[#8a2233]/35 bg-white text-[#8a2233]'
-                }`}
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" />
-                {commentMode ? '結束留言' : '留言'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setCommentMode((v) => !v)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                commentMode
+                  ? 'bg-[#8a2233] text-white'
+                  : 'shadow-embedded border border-[#8a2233]/35 bg-white text-[#8a2233]'
+              }`}
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              {commentMode ? '結束留言' : '留言'}
+            </button>
           </div>
         </header>
 
@@ -620,7 +601,7 @@ export function App() {
               days={sharedTrip.days}
               editMode={false}
               comments={comments}
-              showComments={showComments || commentMode}
+              showComments={true}
               commentMode={commentMode}
               canComment={true}
               jumpTarget={jumpTarget}
@@ -635,7 +616,7 @@ export function App() {
                 content={sectionToMarkdown(sharedTrip, sharedSection.key)}
                 editMode={false}
                 comments={comments}
-                showComments={showComments || commentMode}
+                showComments={true}
                 commentMode={commentMode}
                 canComment={true}
                 onChangeContent={() => {}}
