@@ -489,7 +489,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 title="新增行程"
                 aria-label="新增行程"
                 onClick={() => addEntry(activeDay.id)}
-                className="mt-2 flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-[#8a2233]/45 text-[#8a2233] hover:bg-[#8a2233]/10"
+                className="mt-2 flex h-9 w-full items-center justify-center rounded-xl border border-dashed border-[#e3e1dd] text-[#8a2233] transition-colors hover:border-[#8a2233]/50 hover:bg-[#8a2233]/5"
               >
                 <Plus className="h-4 w-4" />
               </button>
