@@ -284,6 +284,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!ready || !activeTripId) return;
+    try {
+      localStorage.setItem('tp_active_trip', activeTripId);
+    } catch {
+      // ignore
+    }
+  }, [ready, activeTripId]);
+
+  useEffect(() => {
     if (!ready || !activeSectionKey) return;
     try {
       localStorage.setItem('tp_active_section', activeSectionKey);
