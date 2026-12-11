@@ -34,6 +34,7 @@ interface PageEditorViewProps {
   sectionKey: string;
   content: string;
   editMode: boolean;
+  readOnly?: boolean;
   copySources?: PageCopySource[];
   comments?: TripComment[];
   showComments?: boolean;
@@ -75,6 +76,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   sectionKey,
   content,
   editMode,
+  readOnly = false,
   copySources = [],
   comments = [],
   showComments = true,
@@ -90,6 +92,8 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   const [commentModalOpen, setCommentModalOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const latestSectionKeyRef = useRef(sectionKey);
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
 
   const htmlContent = markdownToTiptapHtml(content);
 
@@ -101,7 +105,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
       TaskList,
       TaskItem.configure({
         nested: true,
-        onReadOnlyChecked: () => true,
+        onReadOnlyChecked: () => !readOnlyRef.current,
       }),
       Highlight,
       Link.configure({
@@ -419,6 +423,11 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
           )}
         </div>
       ) : isEmpty ? (
+        readOnly ? (
+          <div className="rounded-xl border border-dashed border-[#e3e1dd] px-4 py-10 text-center text-sm text-[#6b6a72]">
+            此分頁尚無內容
+          </div>
+        ) : (
         <div className="rounded-xl border border-dashed border-[#e3e1dd] px-4 py-7 text-center">
           <div className="flex flex-wrap justify-center gap-2">
             {PAGE_TEMPLATES.map((tpl) => (
@@ -461,8 +470,9 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
             </div>
           )}
         </div>
+        )
       ) : (
-        <div className="px-0.5 py-1">
+        <div className={readOnly ? 'px-0.5 py-1 [&_input[type=checkbox]]:pointer-events-none' : 'px-0.5 py-1'}>
           <EditorContent editor={editor} />
         </div>
       )}

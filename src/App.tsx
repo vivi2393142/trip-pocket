@@ -615,6 +615,7 @@ export function App() {
                 sectionKey={sharedSection.key}
                 content={sectionToMarkdown(sharedTrip, sharedSection.key)}
                 editMode={false}
+                readOnly={true}
                 comments={comments}
                 showComments={true}
                 commentMode={commentMode}
