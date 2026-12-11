@@ -16,8 +16,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ cloudConfigured: false, trip: null });
   }
 
-  const db = getDb();
-  await ensureSchema(db);
+  try {
+    const db = getDb();
+    await ensureSchema(db);
 
   const tripRes = await db.execute({
     sql: 'SELECT * FROM trips WHERE share_token = ? LIMIT 1',
@@ -144,4 +145,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         : [],
     },
   });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'Internal server error' });
+  }
 }

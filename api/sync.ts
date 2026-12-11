@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { InStatement } from '@libsql/client';
+import type { InStatement } from '@libsql/client/web';
 import { isCloudConfigured, verifyRequestSession } from './_auth.js';
 import { ensureSchema, getDb } from './_db.js';
 
