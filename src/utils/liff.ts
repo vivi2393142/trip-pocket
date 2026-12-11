@@ -13,6 +13,14 @@ declare global {
 
 export const LIFF_ID = (import.meta.env.VITE_LIFF_ID as string | undefined)?.trim() || '';
 
+export function isLiffBrowser(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('liff.state')) return true;
+  if (window.liff?.isInClient?.()) return true;
+  return /\bLine\//i.test(window.navigator.userAgent);
+}
+
 export function getShareTokenFromLocation(): string {
   const params = new URLSearchParams(window.location.search);
   const direct = params.get('share')?.trim();

@@ -10,7 +10,7 @@ import { createSeedTrips } from './data/seedTrips';
 import { getMetaFlag, loadTripsFromIdb, saveTripsToIdb, setMetaFlag } from './db/indexedDb';
 import type { SectionType, Trip, TripComment } from './types/travel';
 import { parseAppleNotesMarkdown } from './utils/importMarkdown';
-import { getShareTokenFromLocation, initLiffAndGetDisplayName } from './utils/liff';
+import { getShareTokenFromLocation, initLiffAndGetDisplayName, isLiffBrowser } from './utils/liff';
 import { markdownToTiptapHtml, sectionToMarkdown } from './utils/pageMarkdown';
 
 function uid(): string {
@@ -57,6 +57,7 @@ export function App() {
   };
   const [jumpTarget, setJumpTarget] = useState<{ dayId: string; entryId?: string; nonce: number } | null>(null);
   const shareTokenParam = getShareTokenFromLocation();
+  const inLiff = isLiffBrowser();
 
   // Initial load: Handle ?share= read-only view OR normal Local-First IndexedDB
   useEffect(() => {
@@ -554,7 +555,13 @@ export function App() {
           commentMode ? 'ring-2 ring-inset ring-[#8a2233]/70' : ''
         }`}
       >
-        <header className="safe-top shrink-0 border-b border-[#e3e1dd] bg-[#f5f4f2] px-3.5 pb-2">
+        <header
+          className={`shrink-0 border-b border-[#e3e1dd] px-3.5 pb-2 ${
+            inLiff
+              ? 'bg-gradient-to-b from-white to-[#f5f4f2] pt-2.5'
+              : 'safe-top bg-[#f5f4f2]'
+          }`}
+        >
           <div className="mx-auto flex max-w-2xl items-end justify-between gap-2">
             <div className="min-w-0">
               <div className="mb-0.5 flex items-center gap-1.5">
