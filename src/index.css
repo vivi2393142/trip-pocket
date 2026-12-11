@@ -102,6 +102,7 @@
   .bg-white\/80 { background-color: rgba(30, 30, 33, 0.85) !important; }
   .bg-\[\#f9f8f6\] { background-color: #26262a !important; }
   .bg-\[\#efefec\] { background-color: #232327 !important; }
+  .bg-\[\#eae8e2\] { background-color: #232327 !important; }
   .bg-\[\#ededeb\] { background-color: #26262a !important; }
 
   .hover\:bg-\[\#f9f8f6\]:hover { background-color: #26262a !important; }
@@ -120,6 +121,7 @@
   .border-\[\#e3e1dd\] { border-color: #2e2e33 !important; }
   .border-\[\#d6d3cd\] { border-color: #3a3a40 !important; }
   .border-\[\#c9c6bf\] { border-color: #46464d !important; }
+  .border-\[\#b4b0a8\] { border-color: #46464d !important; }
 
   .bg-\[\#8a2233\] { background-color: #9e2d3f !important; }
   .bg-\[\#17161a\] { background-color: #f2f1ef !important; color: #141416 !important; }

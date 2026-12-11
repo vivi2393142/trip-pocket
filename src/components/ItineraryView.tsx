@@ -409,7 +409,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
                     {/* Note Quote Block */}
                     {entry.noteText && (
-                      <div className="mt-1.5 ml-6 rounded-r-md border-l-[2.5px] border-[#c9c6bf] bg-[#efefec] px-2.5 py-1.5 text-[13px] leading-relaxed text-[#424148]">
+                      <div className="mt-1.5 ml-6 rounded-r-md border-l-[3px] border-[#b4b0a8] bg-[#eae8e2] px-2.5 py-1.5 text-[13px] leading-relaxed text-[#424148]">
                         {entry.noteText.trim().startsWith('<') ? (
                           <div
                             className="tiptap-doc text-[13px] text-[#424148]"
