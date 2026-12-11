@@ -21,22 +21,18 @@ interface WheelColumnProps {
 const WheelColumn: React.FC<WheelColumnProps> = ({ items, value, onSelect, label }) => {
   const listRef = useRef<HTMLDivElement>(null);
   const scrollTimerRef = useRef<number | null>(null);
-  const isProgrammaticRef = useRef(false);
+  const mountedRef = useRef(false);
 
+  // Sync scroll position only on initial mount (modal open), never fighting active touch scroll
   useEffect(() => {
     const el = listRef.current;
-    if (!el) return;
+    if (!el || mountedRef.current) return;
+    mountedRef.current = true;
     const idx = Math.max(0, items.indexOf(value));
-    isProgrammaticRef.current = true;
     el.scrollTop = idx * ITEM_HEIGHT;
-    const t = window.setTimeout(() => {
-      isProgrammaticRef.current = false;
-    }, 80);
-    return () => window.clearTimeout(t);
   }, [items, value]);
 
   const handleScroll = () => {
-    if (isProgrammaticRef.current) return;
     if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
     scrollTimerRef.current = window.setTimeout(() => {
       const el = listRef.current;
@@ -45,11 +41,15 @@ const WheelColumn: React.FC<WheelColumnProps> = ({ items, value, onSelect, label
         items.length - 1,
         Math.max(0, Math.round(el.scrollTop / ITEM_HEIGHT)),
       );
+      const targetTop = idx * ITEM_HEIGHT;
+      if (Math.abs(el.scrollTop - targetTop) > 1) {
+        el.scrollTo({ top: targetTop, behavior: 'smooth' });
+      }
       const next = items[idx];
       if (next && next !== value) {
         onSelect(next);
       }
-    }, 60);
+    }, 100);
   };
 
   const scrollToItem = (idx: number) => {
@@ -60,7 +60,7 @@ const WheelColumn: React.FC<WheelColumnProps> = ({ items, value, onSelect, label
   };
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex w-full flex-col items-center">
       <span className="mb-1 text-[11px] font-medium text-[#6b6a72]">{label}</span>
       <div className="relative h-[180px] w-full overflow-hidden">
         {/* Center iOS selection band */}
@@ -69,7 +69,7 @@ const WheelColumn: React.FC<WheelColumnProps> = ({ items, value, onSelect, label
         <div
           ref={listRef}
           onScroll={handleScroll}
-          className="no-scrollbar relative z-10 h-full snap-y snap-mandatory overflow-y-auto py-[72px]"
+          className="no-scrollbar relative z-10 h-full w-full touch-pan-y snap-y snap-mandatory overflow-x-hidden overflow-y-auto py-[72px]"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {items.map((item, idx) => {
@@ -79,9 +79,9 @@ const WheelColumn: React.FC<WheelColumnProps> = ({ items, value, onSelect, label
                 key={item}
                 type="button"
                 onClick={() => scrollToItem(idx)}
-                className={`font-mono-tech flex h-[36px] w-full snap-center items-center justify-center text-base transition-all ${
+                className={`font-mono-tech flex h-[36px] w-full snap-center items-center justify-center text-center text-base transition-colors ${
                   active
-                    ? 'scale-105 font-bold text-[#17161a]'
+                    ? 'font-bold text-[#17161a]'
                     : 'text-[#6b6a72]/55 hover:text-[#17161a]'
                 }`}
               >
