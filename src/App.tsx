@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import { Lock, MessageSquarePlus } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { CommentsBoardView } from './components/CommentsBoardView';
 import { Header } from './components/Header';
@@ -544,13 +544,17 @@ export function App() {
         }`}
       >
         <header className="safe-top shrink-0 border-b border-[#e3e1dd] bg-[#f5f4f2] px-3.5 pb-2">
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+          <div className="mx-auto flex max-w-2xl items-end justify-between gap-2">
             <div className="min-w-0">
-              <div className="mb-1 flex items-center gap-2">
+              <div className="mb-0.5 flex items-center gap-2">
                 <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a2233]">
                   {sharedTrip.datesLabel || 'SHARED TRIP'}
                 </span>
-                <span className="font-mono-tech rounded bg-[#ededeb] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[#6b6a72]">
+                <span
+                  title="唯讀分享"
+                  className="font-mono-tech inline-flex items-center gap-0.5 text-[9.5px] uppercase tracking-wider text-[#6b6a72]"
+                >
+                  <Lock className="h-2.5 w-2.5" />
                   READ ONLY
                 </span>
               </div>
@@ -562,7 +566,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setCommentMode((v) => !v)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all ${
                 commentMode
                   ? 'bg-[#8a2233] text-white'
                   : 'shadow-embedded border border-[#8a2233]/35 bg-white text-[#8a2233]'
