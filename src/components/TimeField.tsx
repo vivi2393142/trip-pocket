@@ -116,7 +116,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange }) 
           className="font-mono-tech flex w-full items-center justify-between rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-2.5 py-1.5 text-sm text-[#17161a] transition-colors hover:border-[#8a2233]/50"
         >
           <span className={value ? 'font-bold text-[#17161a]' : 'text-[#6b6a72]'}>
-            {value || '未設定'}
+            {value.length === 4 ? `${value.slice(0, 2)}:${value.slice(2, 4)}` : value || '未設定'}
           </span>
           <Clock className="h-3.5 w-3.5 text-[#6b6a72]" />
         </button>

@@ -8,9 +8,15 @@ export function normalizeFourDigitTime(raw: string): string {
   return '';
 }
 
+export function formatColonTime(fourDigit: string): string {
+  const n = normalizeFourDigitTime(fourDigit);
+  if (!n) return '';
+  return `${n.slice(0, 2)}:${n.slice(2, 4)}`;
+}
+
 export function formatTimeRange(startTime: string, endTime: string): string {
-  const start = normalizeFourDigitTime(startTime);
-  const end = normalizeFourDigitTime(endTime);
+  const start = formatColonTime(startTime);
+  const end = formatColonTime(endTime);
   if (start && end) return `${start}–${end}`;
   if (start) return start;
   return '';
