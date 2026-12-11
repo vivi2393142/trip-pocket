@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, ExternalLink, MapPin, MessageSquarePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, MapPin, MessageSquarePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { Day, Entry, TripComment } from '../types/travel';
 import { formatTimeRange, getDomainLabel, sortEntriesByTime } from '../utils/timeSort';
 import { CATEGORY_META, getEntryIcon, renderFormattedText, SELECTABLE_KINDS } from '../utils/uiTokens';
@@ -275,13 +275,45 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 );
               })()}
               {editMode && days.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteDay(true)}
-                  className="shrink-0 text-xs text-[#8a2233]"
-                >
-                  刪除此天
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    title="往前一天移動"
+                    disabled={safeIndex === 0}
+                    onClick={() => {
+                      if (safeIndex <= 0) return;
+                      const next = [...days];
+                      [next[safeIndex - 1], next[safeIndex]] = [next[safeIndex], next[safeIndex - 1]];
+                      onUpdateDays(next.map((d, i) => ({ ...d, sortOrder: i })));
+                      setActiveDayIndex(safeIndex - 1);
+                    }}
+                    className="rounded p-1 text-[#6b6a72] hover:bg-black/5 disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="往後一天移動"
+                    disabled={safeIndex >= days.length - 1}
+                    onClick={() => {
+                      if (safeIndex >= days.length - 1) return;
+                      const next = [...days];
+                      [next[safeIndex], next[safeIndex + 1]] = [next[safeIndex + 1], next[safeIndex]];
+                      onUpdateDays(next.map((d, i) => ({ ...d, sortOrder: i })));
+                      setActiveDayIndex(safeIndex + 1);
+                    }}
+                    className="rounded p-1 text-[#6b6a72] hover:bg-black/5 disabled:opacity-30"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteDay(true)}
+                    className="ml-1 shrink-0 text-xs text-[#8a2233]"
+                  >
+                    刪除此天
+                  </button>
+                </div>
               )}
             </div>
           </div>
