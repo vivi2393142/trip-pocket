@@ -567,6 +567,13 @@ export function App() {
               },
         );
         saveTripsToIdb(next);
+        if (cloudEnabled && navigator.onLine) {
+          fetch('/api/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trips: next }),
+          }).catch(() => {});
+        }
         return next;
       });
     })();
