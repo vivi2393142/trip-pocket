@@ -310,10 +310,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   </button>
                   <button
                     type="button"
+                    title="刪除此天"
+                    aria-label="刪除此天"
                     onClick={() => setConfirmDeleteDay(true)}
-                    className="ml-1 shrink-0 text-xs text-[#8a2233]"
+                    className="rounded p-1 text-[#8a2233] hover:bg-[#8a2233]/10"
                   >
-                    刪除此天
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               )}
