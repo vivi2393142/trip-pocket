@@ -451,12 +451,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             {entry.placeThumb &&
                             !entry.placeThumb.includes('maps_512dp.png') &&
                             !entry.placeThumb.includes('maps/about/images/icons/') ? (
-                              <img
-                                src={entry.placeThumb}
-                                alt={entry.placeName || '地點預覽'}
-                                className="h-10 w-10 shrink-0 rounded-md object-cover bg-[#f5f4f2]"
-                                loading="lazy"
-                              />
+                              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-[#f5f4f2]">
+                                <img
+                                  src={entry.placeThumb}
+                                  alt={entry.placeName || '地點預覽'}
+                                  className={`h-full w-full object-cover ${
+                                    entry.placeThumb.includes('googleusercontent.com/grass-cs/')
+                                      ? 'origin-top-left scale-[2.08]'
+                                      : ''
+                                  }`}
+                                  loading="lazy"
+                                />
+                              </div>
                             ) : (
                               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#f5f4f2] text-[#6b6a72]">
                                 <MapPin className="h-4 w-4" />
