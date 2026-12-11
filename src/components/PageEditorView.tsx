@@ -199,7 +199,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
         e.preventDefault();
         onClick();
       }}
-      className={`flex h-7 items-center justify-center rounded-md px-2 text-xs transition-colors ${
+      className={`flex h-7 w-7 items-center justify-center rounded-md text-[11px] transition-colors ${
         active
           ? 'bg-[#8a2233] text-white'
           : 'text-[#17161a] hover:bg-black/5'
