@@ -575,7 +575,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             })
                           }
                           className={`rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
-                            selected ? 'ring-2 ring-[#8a2233] ring-offset-1' : 'opacity-75'
+                            selected ? 'ring-2 ring-[#8a2233]' : 'opacity-60 hover:opacity-85'
                           }`}
                           style={{ backgroundColor: k.bg, color: k.text }}
                         >
