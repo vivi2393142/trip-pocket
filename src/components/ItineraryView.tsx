@@ -486,11 +486,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             {editMode && (
               <button
                 type="button"
+                title="新增行程"
+                aria-label="新增行程"
                 onClick={() => addEntry(activeDay.id)}
-                className="mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[#8a2233] hover:bg-white/60"
+                className="mt-2 flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-[#8a2233]/45 text-[#8a2233] hover:bg-[#8a2233]/10"
               >
                 <Plus className="h-4 w-4" />
-                新增行程
               </button>
             )}
           </div>
@@ -531,7 +532,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               className="shadow-embedded safe-bottom max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 sm:rounded-2xl"
             >
               <div className="mb-3 flex items-center justify-between border-b border-[#e3e1dd] pb-2.5">
-                <h3 className="font-serif-display text-base font-medium text-[#17161a]">
+                <h3 className="font-serif-display text-sm font-semibold text-[#17161a]">
                   編輯行程
                 </h3>
                 <button
@@ -590,14 +591,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
                 <div>
                   <label className="mb-1 block text-xs text-[#6b6a72]">內容</label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={editingEntry.text}
                     onChange={(e) =>
                       updateDayEntry(activeDay.id, editingEntry.id, { text: e.target.value })
                     }
                     placeholder="短句描述行程"
-                    className="w-full rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-3 py-2 text-sm"
+                    className="w-full resize-none rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-3 py-2 text-sm leading-relaxed"
                   />
                 </div>
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, MessageSquare, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Check, Eye, EyeOff, GripVertical, MessageSquare, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { Section, SectionType } from '../types/travel';
 import type { PageCopySource } from './PageEditorView';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -37,6 +37,8 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [copySourceId, setCopySourceId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Section | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const dragRef = useRef<{ idx: number; startY: number } | null>(null);
 
   return (
     <div className="shrink-0 border-b border-[#e3e1dd] bg-[#f5f4f2]">
@@ -117,19 +119,52 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
               {sections.map((sec, idx) => {
                 const isCurrent = sec.key === activeKey;
                 const isItinerary = sec.type === 'itinerary';
-                const canMoveUp = !isItinerary && idx > 1;
-                const canMoveDown = !isItinerary && idx < sections.length - 1;
-
-                const moveSection = (delta: -1 | 1) => {
-                  const targetIdx = idx + delta;
-                  if (targetIdx < 1 || targetIdx >= sections.length) return;
-                  const next = [...sections];
-                  [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
-                  onReorderSections(next.map((s, i) => ({ ...s, sortOrder: i })));
-                };
+                const isDragging = draggingKey === sec.key;
 
                 return (
-                  <div key={sec.key} className="flex items-center gap-1.5">
+                  <div
+                    key={sec.key}
+                    className={`flex items-center gap-1.5 rounded-lg transition-shadow ${
+                      isDragging ? 'bg-[#f5f4f2] ring-1 ring-[#8a2233]/40' : ''
+                    }`}
+                  >
+                    {isItinerary ? (
+                      <div className="w-5 shrink-0" />
+                    ) : (
+                      <button
+                        type="button"
+                        title="拖曳調整順序"
+                        onPointerDown={(e) => {
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          dragRef.current = { idx, startY: e.clientY };
+                          setDraggingKey(sec.key);
+                        }}
+                        onPointerMove={(e) => {
+                          const state = dragRef.current;
+                          if (!state) return;
+                          const dy = e.clientY - state.startY;
+                          const step = dy > 36 ? 1 : dy < -36 ? -1 : 0;
+                          if (step === 0) return;
+                          const targetIdx = state.idx + step;
+                          if (targetIdx < 1 || targetIdx >= sections.length) return;
+                          const next = [...sections];
+                          [next[state.idx], next[targetIdx]] = [next[targetIdx], next[state.idx]];
+                          dragRef.current = { idx: targetIdx, startY: state.startY + step * 42 };
+                          onReorderSections(next.map((s, i) => ({ ...s, sortOrder: i })));
+                        }}
+                        onPointerUp={() => {
+                          dragRef.current = null;
+                          setDraggingKey(null);
+                        }}
+                        onPointerCancel={() => {
+                          dragRef.current = null;
+                          setDraggingKey(null);
+                        }}
+                        className="flex h-8 w-5 shrink-0 touch-none cursor-grab items-center justify-center text-[#6b6a72]/60 hover:text-[#17161a] active:cursor-grabbing"
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </button>
+                    )}
                     <div className="relative flex-1">
                       <input
                         type="text"
@@ -151,7 +186,7 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                       )}
                     </div>
                     {isItinerary ? (
-                      <div className="flex w-[102px] shrink-0 items-center justify-end gap-1">
+                      <div className="flex w-[52px] shrink-0 items-center justify-start">
                         {onToggleShareVisibility && (
                           <button
                             type="button"
@@ -172,7 +207,7 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                         )}
                       </div>
                     ) : (
-                      <div className="flex shrink-0 items-center gap-0.5">
+                      <div className="flex w-[52px] shrink-0 items-center gap-0.5">
                         {onToggleShareVisibility && (
                           <button
                             type="button"
@@ -191,24 +226,6 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                             )}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          title="上移"
-                          disabled={!canMoveUp}
-                          onClick={() => moveSection(-1)}
-                          className="rounded p-1 text-[#6b6a72] hover:bg-[#f5f4f2] disabled:opacity-25"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="下移"
-                          disabled={!canMoveDown}
-                          onClick={() => moveSection(1)}
-                          className="rounded p-1 text-[#6b6a72] hover:bg-[#f5f4f2] disabled:opacity-25"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
                         <button
                           type="button"
                           title={`刪除 ${sec.title}`}
