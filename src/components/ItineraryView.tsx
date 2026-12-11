@@ -456,7 +456,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                                   src={entry.placeThumb}
                                   alt={entry.placeName || '地點預覽'}
                                   className={`h-full w-full object-cover ${
-                                    entry.placeThumb.includes('googleusercontent.com/grass-cs/')
+                                    entry.placeThumb.includes('googleusercontent.com') &&
+                                    /maps\.app\.goo\.gl|google\.com\/maps/i.test(entry.placeUrl)
                                       ? 'origin-top-left scale-[2.08]'
                                       : ''
                                   }`}
