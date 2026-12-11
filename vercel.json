@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Linespider|line-poker|facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|TelegramBot|WhatsApp).*"
+        }
+      ],
+      "destination": "/api/share-meta"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
