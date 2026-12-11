@@ -451,19 +451,28 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             {entry.placeThumb &&
                             !entry.placeThumb.includes('maps_512dp.png') &&
                             !entry.placeThumb.includes('maps/about/images/icons/') ? (
-                              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-[#f5f4f2]">
-                                <img
-                                  src={entry.placeThumb}
-                                  alt={entry.placeName || '地點預覽'}
-                                  className={`h-full w-full object-cover ${
-                                    entry.placeThumb.includes('googleusercontent.com') &&
-                                    /maps\.app\.goo\.gl|google\.com\/maps/i.test(entry.placeUrl)
-                                      ? 'origin-top-left scale-[2.08]'
-                                      : ''
-                                  }`}
-                                  loading="lazy"
+                              entry.placeThumb.includes('googleusercontent.com') &&
+                              /maps\.app\.goo\.gl|google\.com\/maps/i.test(entry.placeUrl) ? (
+                                <div
+                                  role="img"
+                                  aria-label={entry.placeName || '地點預覽'}
+                                  className="h-10 w-10 shrink-0 rounded-md bg-[#f5f4f2] bg-no-repeat"
+                                  style={{
+                                    backgroundImage: `url(${entry.placeThumb})`,
+                                    backgroundSize: '208% 208%',
+                                    backgroundPosition: '0% 0%',
+                                  }}
                                 />
-                              </div>
+                              ) : (
+                                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-[#f5f4f2]">
+                                  <img
+                                    src={entry.placeThumb}
+                                    alt={entry.placeName || '地點預覽'}
+                                    className="h-full w-full object-cover"
+                                    loading="lazy"
+                                  />
+                                </div>
+                              )
                             ) : (
                               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#f5f4f2] text-[#6b6a72]">
                                 <MapPin className="h-4 w-4" />
