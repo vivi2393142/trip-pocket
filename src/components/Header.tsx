@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  Eye,
+  EyeOff,
   FileUp,
   Lock,
   Pencil,
@@ -21,9 +23,11 @@ interface HeaderProps {
   trips: Trip[];
   activeTrip: Trip | null;
   editMode: boolean;
+  showComments?: boolean;
   syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
   onSelectTrip: (tripId: string) => void;
   onToggleEditMode: () => void;
+  onToggleShowComments?: () => void;
   onCreateTrip: (title: string, datesLabel: string) => void;
   onUpdateTripMeta: (title: string, datesLabel: string) => void;
   onArchiveTrip: (tripId: string, archived: boolean) => void;
@@ -38,9 +42,11 @@ export const Header: React.FC<HeaderProps> = ({
   trips,
   activeTrip,
   editMode,
+  showComments = true,
   syncStatus,
   onSelectTrip,
   onToggleEditMode,
+  onToggleShowComments,
   onCreateTrip,
   onUpdateTripMeta,
   onArchiveTrip,
@@ -377,28 +383,45 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* Browse / Edit Mode Toggle */}
-        <button
-          type="button"
-          onClick={onToggleEditMode}
-          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-            editMode
-              ? 'bg-[#8a2233] text-white'
-              : 'shadow-embedded bg-white text-[#17161a]'
-          }`}
-        >
-          {editMode ? (
-            <>
-              <Pencil className="h-3.5 w-3.5" />
-              完成編輯
-            </>
-          ) : (
-            <>
-              <Lock className="h-3.5 w-3.5 text-[#6b6a72]" />
-              編輯
-            </>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!editMode && onToggleShowComments && (
+            <button
+              type="button"
+              title={showComments ? '隱藏頁面上的留言標記' : '顯示頁面上的留言標記'}
+              onClick={onToggleShowComments}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
+                showComments
+                  ? 'shadow-embedded bg-white text-[#8a2233]'
+                  : 'shadow-embedded bg-white text-[#6b6a72]/60'
+              }`}
+            >
+              {showComments ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            </button>
           )}
-        </button>
+
+          {/* Browse / Edit Mode Toggle */}
+          <button
+            type="button"
+            onClick={onToggleEditMode}
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              editMode
+                ? 'bg-[#8a2233] text-white'
+                : 'shadow-embedded bg-white text-[#17161a]'
+            }`}
+          >
+            {editMode ? (
+              <>
+                <Pencil className="h-3.5 w-3.5" />
+                完成編輯
+              </>
+            ) : (
+              <>
+                <Lock className="h-3.5 w-3.5 text-[#6b6a72]" />
+                編輯
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <input

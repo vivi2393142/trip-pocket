@@ -12,6 +12,7 @@ interface ItineraryViewProps {
   days: Day[];
   editMode: boolean;
   comments?: TripComment[];
+  showComments?: boolean;
   commentMode?: boolean;
   canComment?: boolean;
   canDeleteComments?: boolean;
@@ -30,6 +31,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   days,
   editMode,
   comments = [],
+  showComments = true,
   commentMode = false,
   canComment = false,
   canDeleteComments = false,
@@ -250,7 +252,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 const dayCount = comments.filter(
                   (c) => c.targetType === 'day' && c.targetId === activeDay.id,
                 ).length;
-                if (!commentMode && dayCount === 0) return null;
+                if (!showComments || (!commentMode && dayCount === 0)) return null;
                 return (
                   <button
                     type="button"
@@ -375,7 +377,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                         const entryCount = comments.filter(
                           (c) => c.targetType === 'entry' && c.targetId === entry.id,
                         ).length;
-                        if (!commentMode && entryCount === 0) return null;
+                        if (!showComments || (!commentMode && entryCount === 0)) return null;
                         return (
                           <button
                             type="button"

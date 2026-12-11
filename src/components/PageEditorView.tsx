@@ -36,6 +36,7 @@ interface PageEditorViewProps {
   editMode: boolean;
   copySources?: PageCopySource[];
   comments?: TripComment[];
+  showComments?: boolean;
   commentMode?: boolean;
   canComment?: boolean;
   canDeleteComments?: boolean;
@@ -76,6 +77,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   editMode,
   copySources = [],
   comments = [],
+  showComments = true,
   commentMode = false,
   canComment = false,
   canDeleteComments = false,
@@ -214,7 +216,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
 
   return (
     <div className="safe-bottom mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3.5 pb-20 pt-2.5">
-      {!editMode && (commentMode || sectionComments.length > 0) && (
+      {!editMode && showComments && (commentMode || sectionComments.length > 0) && (
         <div className="mb-2 flex justify-end">
           <button
             type="button"
