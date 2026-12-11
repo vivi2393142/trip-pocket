@@ -22,17 +22,27 @@ function localOgProxyPlugin(): Plugin {
             redirect: 'follow',
             signal: controller.signal,
             headers: {
-              'User-Agent':
-                'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+              'User-Agent': 'facebookexternalhit/1.1',
+              'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
               Accept: 'text/html,application/xhtml+xml',
             },
           });
           clearTimeout(timer);
           if (!response.ok) {
-            res.end(JSON.stringify({ imageUrl: null }));
+            res.end(JSON.stringify({ imageUrl: null, title: null }));
             return;
           }
           const html = await response.text();
+          const finalUrl = response.url || targetUrl;
+          const decodeHtml = (s: string) =>
+            s
+              .replace(/&amp;/g, '&')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .replace(/&#x27;/g, "'")
+              .trim();
           const patterns = [
             /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
             /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
@@ -42,7 +52,7 @@ function localOgProxyPlugin(): Plugin {
           for (const regex of patterns) {
             const match = html.match(regex);
             if (match?.[1]) {
-              const candidate = new URL(match[1].replace(/&amp;/g, '&').trim(), response.url || targetUrl).toString();
+              const candidate = new URL(decodeHtml(match[1]), finalUrl).toString();
               const isGenericMapsLogo =
                 candidate.includes('maps_512dp.png') ||
                 candidate.includes('maps/about/images/icons/') ||
@@ -51,7 +61,25 @@ function localOgProxyPlugin(): Plugin {
               break;
             }
           }
-          res.end(JSON.stringify({ imageUrl }));
+          const titlePatterns = [
+            /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i,
+            /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i,
+            /<title[^>]*>([^<]+)<\/title>/i,
+          ];
+          let title: string | null = null;
+          for (const regex of titlePatterns) {
+            const match = html.match(regex);
+            if (match?.[1]) {
+              let t = decodeHtml(match[1]);
+              if (!t || t === 'Google 地圖' || t === 'Google Maps') continue;
+              if (finalUrl.includes('google.com/maps') && t.includes(' · ')) {
+                t = t.split(' · ')[0].trim();
+              }
+              title = t.slice(0, 80);
+              break;
+            }
+          }
+          res.end(JSON.stringify({ imageUrl, title }));
         } catch {
           res.end(JSON.stringify({ imageUrl: null }));
         }
