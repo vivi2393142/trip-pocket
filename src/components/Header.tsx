@@ -344,9 +344,9 @@ export const Header: React.FC<HeaderProps> = ({
                       URL.revokeObjectURL(url);
                       setDropdownOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-4 w-4" />
                     匯出備份 (.json)
                   </button>
                   <button
@@ -372,9 +372,9 @@ export const Header: React.FC<HeaderProps> = ({
                       };
                       input.click();
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
                   >
-                    <Upload className="h-3.5 w-3.5" />
+                    <Upload className="h-4 w-4" />
                     還原備份 (.json)
                   </button>
                 </div>
