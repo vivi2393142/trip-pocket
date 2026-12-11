@@ -18,6 +18,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { Trip } from '../types/travel';
+import { getShareUrl } from '../utils/liff';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface HeaderProps {
@@ -521,7 +522,7 @@ export const Header: React.FC<HeaderProps> = ({
             {activeTrip.shareToken ? (
               <div className="mt-4 space-y-3">
                 <div className="rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-3 py-2 text-xs text-[#17161a] break-all">
-                  {`${window.location.origin}/?share=${activeTrip.shareToken}`}
+                  {getShareUrl(activeTrip.shareToken)}
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -546,7 +547,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
-                        const url = `${window.location.origin}/?share=${activeTrip.shareToken}`;
+                        const url = getShareUrl(activeTrip.shareToken!);
                         await navigator.clipboard?.writeText(url).catch(() => {});
                         setCopiedShareUrl(true);
                       }}

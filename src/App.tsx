@@ -10,6 +10,7 @@ import { createSeedTrips } from './data/seedTrips';
 import { getMetaFlag, loadTripsFromIdb, saveTripsToIdb, setMetaFlag } from './db/indexedDb';
 import type { SectionType, Trip, TripComment } from './types/travel';
 import { parseAppleNotesMarkdown } from './utils/importMarkdown';
+import { getShareTokenFromLocation, initLiffAndGetDisplayName } from './utils/liff';
 import { markdownToTiptapHtml, sectionToMarkdown } from './utils/pageMarkdown';
 
 function uid(): string {
@@ -55,12 +56,22 @@ export function App() {
     });
   };
   const [jumpTarget, setJumpTarget] = useState<{ dayId: string; entryId?: string; nonce: number } | null>(null);
-  const shareTokenParam = new URLSearchParams(window.location.search).get('share')?.trim() || '';
+  const shareTokenParam = getShareTokenFromLocation();
 
   // Initial load: Handle ?share= read-only view OR normal Local-First IndexedDB
   useEffect(() => {
     (async () => {
       if (shareTokenParam) {
+        initLiffAndGetDisplayName().then((displayName) => {
+          if (!displayName) return;
+          try {
+            if (!localStorage.getItem('tp_comment_author')) {
+              localStorage.setItem('tp_comment_author', displayName);
+            }
+          } catch {
+            // ignore
+          }
+        });
         try {
           const res = await fetch(`/api/share?token=${encodeURIComponent(shareTokenParam)}`);
           if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
