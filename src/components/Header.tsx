@@ -70,6 +70,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [importText, setImportText] = useState('');
+  const [showTools, setShowTools] = useState(false);
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description?: string;
@@ -317,96 +318,110 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 )}
 
-                {/* Low-key infrequent utilities at the bottom */}
+                {/* Low-key infrequent utilities collapsed by default */}
                 <div className="mt-1 border-t border-[#e3e1dd] pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      setDropdownOpen(false);
-                      onResetSeeds();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                    onClick={() => setShowTools((v) => !v)}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
                   >
-                    <RotateCcw className="h-4 w-4" />
-                    載入範例旅程
+                    <span>匯入與備份工具</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${showTools ? 'rotate-180' : ''}`}
+                    />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDropdownOpen(false);
-                      setImportText('');
-                      setShowImportModal(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
-                  >
-                    <FileUp className="h-4 w-4" />
-                    匯入備忘錄 (.md)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await navigator.clipboard?.writeText(AI_IMPORT_PROMPT).catch(() => {});
-                      setCopiedPrompt(true);
-                      window.setTimeout(() => setCopiedPrompt(false), 2000);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
-                  >
-                    {copiedPrompt ? (
-                      <Check className="h-4 w-4 text-[#8a2233]" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                    <span className={copiedPrompt ? 'font-medium text-[#8a2233]' : ''}>
-                      {copiedPrompt ? '已複製 AI 匯入 Prompt' : '複製 AI 匯入 Prompt'}
-                    </span>
-                  </button>
-                  <div className="my-1 border-t border-[#e3e1dd]/70" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), trips }, null, 2);
-                      const blob = new Blob([payload], { type: 'application/json' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = `trippocket-backup-${new Date().toISOString().slice(0, 10)}.json`;
-                      a.click();
-                      URL.revokeObjectURL(url);
-                      setDropdownOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
-                  >
-                    <Download className="h-4 w-4" />
-                    匯出備份 (.json)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const input = document.createElement('input');
-                      input.type = 'file';
-                      input.accept = '.json,application/json';
-                      input.onchange = async () => {
-                        const file = input.files?.[0];
-                        if (!file) return;
-                        try {
-                          const text = await file.text();
-                          const parsed = JSON.parse(text) as Trip[] | { trips?: Trip[] };
-                          const list = Array.isArray(parsed) ? parsed : parsed.trips;
-                          if (Array.isArray(list) && list.length > 0) {
-                            onRestoreBackup(list);
-                          }
-                        } catch {
-                          // ignore invalid json
-                        }
-                        setDropdownOpen(false);
-                      };
-                      input.click();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
-                  >
-                    <Upload className="h-4 w-4" />
-                    還原備份 (.json)
-                  </button>
+                  {showTools && (
+                    <div className="mt-0.5 space-y-0.5 pl-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          onResetSeeds();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                        載入範例旅程
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          setImportText('');
+                          setShowImportModal(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                      >
+                        <FileUp className="h-4 w-4" />
+                        匯入備忘錄 (.md)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard?.writeText(AI_IMPORT_PROMPT).catch(() => {});
+                          setCopiedPrompt(true);
+                          window.setTimeout(() => setCopiedPrompt(false), 2000);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                      >
+                        {copiedPrompt ? (
+                          <Check className="h-4 w-4 text-[#8a2233]" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                        <span className={copiedPrompt ? 'font-medium text-[#8a2233]' : ''}>
+                          {copiedPrompt ? '已複製 AI 匯入 Prompt' : '複製 AI 匯入 Prompt'}
+                        </span>
+                      </button>
+                      <div className="my-1 border-t border-[#e3e1dd]/70" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), trips }, null, 2);
+                          const blob = new Blob([payload], { type: 'application/json' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `trippocket-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          setDropdownOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                      >
+                        <Download className="h-4 w-4" />
+                        匯出備份 (.json)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const input = document.createElement('input');
+                          input.type = 'file';
+                          input.accept = '.json,application/json';
+                          input.onchange = async () => {
+                            const file = input.files?.[0];
+                            if (!file) return;
+                            try {
+                              const text = await file.text();
+                              const parsed = JSON.parse(text) as Trip[] | { trips?: Trip[] };
+                              const list = Array.isArray(parsed) ? parsed : parsed.trips;
+                              if (Array.isArray(list) && list.length > 0) {
+                                onRestoreBackup(list);
+                              }
+                            } catch {
+                              // ignore invalid json
+                            }
+                            setDropdownOpen(false);
+                          };
+                          input.click();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                      >
+                        <Upload className="h-4 w-4" />
+                        還原備份 (.json)
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </>

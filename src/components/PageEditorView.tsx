@@ -94,6 +94,8 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   const latestSectionKeyRef = useRef(sectionKey);
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
+  const onChangeContentRef = useRef(onChangeContent);
+  onChangeContentRef.current = onChangeContent;
 
   const htmlContent = markdownToTiptapHtml(content);
 
@@ -130,7 +132,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
       const html = ed.getHTML();
       const textOnly = ed.getText().trim();
       const hasImg = html.includes('<img');
-      onChangeContent(textOnly || hasImg ? html : '');
+      onChangeContentRef.current(textOnly || hasImg ? html : '');
     },
   });
 
