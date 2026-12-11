@@ -1,0 +1,866 @@
+import { useCallback, useEffect, useState } from 'react';
+import { MessageSquarePlus } from 'lucide-react';
+import { AuthGate } from './components/AuthGate';
+import { CommentsBoardView } from './components/CommentsBoardView';
+import { Header } from './components/Header';
+import { ItineraryView } from './components/ItineraryView';
+import { PageEditorView, type PageCopySource } from './components/PageEditorView';
+import { SectionTabs } from './components/SectionTabs';
+import { createSeedTrips } from './data/seedTrips';
+import { getMetaFlag, loadTripsFromIdb, saveTripsToIdb, setMetaFlag } from './db/indexedDb';
+import type { SectionType, Trip, TripComment } from './types/travel';
+import { parseAppleNotesMarkdown } from './utils/importMarkdown';
+import { markdownToTiptapHtml, sectionToMarkdown } from './utils/pageMarkdown';
+
+function uid(): string {
+  return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+export function App() {
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [activeTripId, setActiveTripId] = useState<string>('');
+  const [activeSectionKey, setActiveSectionKey] = useState<string>('itinerary');
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>(
+    navigator.onLine ? 'local' : 'offline',
+  );
+  const [authState, setAuthState] = useState<'checking' | 'ok' | 'required'>('ok');
+  const [authMethods, setAuthMethods] = useState<{ googleEnabled: boolean; passcodeEnabled: boolean }>({
+    googleEnabled: false,
+    passcodeEnabled: true,
+  });
+  const [cloudEnabled, setCloudEnabled] = useState<boolean>(false);
+  const [ready, setReady] = useState<boolean>(false);
+  const [sharedTrip, setSharedTrip] = useState<Trip | null>(null);
+  const [shareError, setShareError] = useState<string>('');
+  const [comments, setComments] = useState<TripComment[]>([]);
+  const [commentMode, setCommentMode] = useState<boolean>(false);
+  const [jumpTarget, setJumpTarget] = useState<{ dayId: string; entryId?: string; nonce: number } | null>(null);
+  const shareTokenParam = new URLSearchParams(window.location.search).get('share')?.trim() || '';
+
+  // Initial load: Handle ?share= read-only view OR normal Local-First IndexedDB
+  useEffect(() => {
+    (async () => {
+      if (shareTokenParam) {
+        try {
+          const res = await fetch(`/api/share?token=${encodeURIComponent(shareTokenParam)}`);
+          if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+            const data = (await res.json()) as { cloudConfigured?: boolean; trip?: Trip | null; error?: string };
+            if (data.trip) {
+              setSharedTrip(data.trip);
+              setActiveSectionKey(data.trip.sections[0]?.key || 'itinerary');
+              setReady(true);
+              return;
+            }
+            if (data.cloudConfigured) {
+              setShareError(data.error || '找不到分享的旅程或連結已關閉');
+              setReady(true);
+              return;
+            }
+          }
+        } catch {
+          // Fallback to local IndexedDB preview for localhost dev
+        }
+        const local = await loadTripsFromIdb();
+        const found = local.find((t) => t.shareToken === shareTokenParam);
+        if (found) {
+          const visibleSections = found.sections.filter((s) => !s.hiddenOnShare);
+          setSharedTrip({ ...found, sections: visibleSections });
+          setActiveSectionKey(visibleSections[0]?.key || 'itinerary');
+        } else {
+          setShareError('找不到分享的旅程或連結已關閉');
+        }
+        setReady(true);
+        return;
+      }
+
+      let local = await loadTripsFromIdb();
+      const seededBefore = await getMetaFlag('seeded_v1');
+      if (local.length === 0 && !seededBefore) {
+        local = createSeedTrips();
+        await saveTripsToIdb(local);
+        await setMetaFlag('seeded_v1', true);
+      }
+      setTrips(local);
+      if (local.length > 0) {
+        const savedId = localStorage.getItem('tp_active_trip');
+        const preferred =
+          local.find((t) => t.id === savedId && !t.archived) ||
+          local.find((t) => !t.archived) ||
+          local[0];
+        setActiveTripId(preferred.id);
+        setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
+      }
+      setReady(true);
+
+      // Check auth & cloud availability in background
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+          const data = (await res.json()) as {
+            authenticated: boolean;
+            authRequired: boolean;
+            cloudConfigured: boolean;
+            googleEnabled?: boolean;
+            passcodeEnabled?: boolean;
+          };
+          setCloudEnabled(Boolean(data.cloudConfigured));
+          setAuthMethods({
+            googleEnabled: Boolean(data.googleEnabled),
+            passcodeEnabled: data.passcodeEnabled ?? true,
+          });
+          if (data.authRequired && !data.authenticated && navigator.onLine) {
+            setAuthState('required');
+          } else {
+            setAuthState('ok');
+            if (data.authenticated && data.cloudConfigured && navigator.onLine) {
+              try {
+                const syncRes = await fetch('/api/sync');
+                if (syncRes.ok) {
+                  const syncData = (await syncRes.json()) as {
+                    cloudConfigured?: boolean;
+                    trips?: Trip[];
+                  };
+                  if (syncData.cloudConfigured && Array.isArray(syncData.trips) && syncData.trips.length > 0) {
+                    setTrips(syncData.trips);
+                    await saveTripsToIdb(syncData.trips);
+                    const savedId = localStorage.getItem('tp_active_trip');
+                    const preferred =
+                      syncData.trips.find((t) => t.id === savedId && !t.archived) ||
+                      syncData.trips.find((t) => !t.archived) ||
+                      syncData.trips[0];
+                    if (preferred) {
+                      setActiveTripId(preferred.id);
+                      setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
+                    }
+                    setSyncStatus('synced');
+                  }
+                }
+              } catch {
+                // keep local cache on error
+              }
+            }
+          }
+        }
+      } catch {
+        // Offline or local Vite dev without /api
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    const onOnline = () => setSyncStatus('local');
+    const onOffline = () => setSyncStatus('offline');
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const persistTrips = useCallback(async (nextTrips: Trip[]) => {
+    setTrips(nextTrips);
+    await saveTripsToIdb(nextTrips);
+
+    if (navigator.onLine && cloudEnabled) {
+      try {
+        setSyncStatus('syncing');
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trips: nextTrips }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { cloudConfigured?: boolean };
+          setSyncStatus(data.cloudConfigured === false ? 'local' : 'synced');
+        } else {
+          setSyncStatus('local');
+        }
+      } catch {
+        setSyncStatus(navigator.onLine ? 'local' : 'offline');
+      }
+    }
+  }, [cloudEnabled]);
+
+  const activeTrip = trips.find((t) => t.id === activeTripId) || trips[0] || null;
+
+  // Load comments for sharedTrip or activeTrip (cloud /api/comments + localStorage fallback)
+  useEffect(() => {
+    const targetTrip = shareTokenParam ? sharedTrip : activeTrip;
+    if (!targetTrip) {
+      setComments([]);
+      return;
+    }
+
+    const readLocalComments = (): TripComment[] => {
+      try {
+        const raw = localStorage.getItem('tp_local_comments');
+        const all = raw ? (JSON.parse(raw) as TripComment[]) : [];
+        return all.filter((c) => c.tripId === targetTrip.id);
+      } catch {
+        return [];
+      }
+    };
+
+    let cancelled = false;
+    const fetchComments = async () => {
+      if (!navigator.onLine) {
+        if (!cancelled) setComments(readLocalComments());
+        return;
+      }
+      try {
+        const query = shareTokenParam
+          ? `token=${encodeURIComponent(shareTokenParam)}`
+          : `tripId=${encodeURIComponent(targetTrip.id)}`;
+        const res = await fetch(`/api/comments?${query}`);
+        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+          const data = (await res.json()) as {
+            cloudConfigured?: boolean;
+            comments?: TripComment[];
+          };
+          if (!cancelled && data.cloudConfigured) {
+            setComments(data.comments || []);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage
+      }
+      if (!cancelled) setComments(readLocalComments());
+    };
+
+    fetchComments();
+    const onFocus = () => fetchComments();
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [shareTokenParam, sharedTrip?.id, activeTrip?.id]);
+
+  const handleAddComment = async (
+    targetType: 'day' | 'entry' | 'section' | 'trip',
+    targetId: string,
+    author: string,
+    text: string,
+  ) => {
+    const targetTrip = shareTokenParam ? sharedTrip : activeTrip;
+    if (!targetTrip) return;
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch('/api/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            shareTokenParam
+              ? {
+                  token: shareTokenParam,
+                  targetType,
+                  targetId,
+                  author,
+                  text,
+                }
+              : {
+                  tripId: targetTrip.id,
+                  targetType,
+                  targetId,
+                  author,
+                  text,
+                },
+          ),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { cloudConfigured?: boolean; comment?: TripComment };
+          if (data.cloudConfigured && data.comment) {
+            setComments((prev) => [...prev, data.comment!]);
+            return;
+          }
+        }
+      } catch {
+        // fallback below
+      }
+    }
+
+    const localComment: TripComment = {
+      id: uid(),
+      tripId: targetTrip.id,
+      targetType,
+      targetId,
+      author,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    setComments((prev) => [...prev, localComment]);
+    try {
+      const raw = localStorage.getItem('tp_local_comments');
+      const all = raw ? (JSON.parse(raw) as TripComment[]) : [];
+      localStorage.setItem('tp_local_comments', JSON.stringify([...all, localComment]));
+    } catch {
+      // ignore
+    }
+  };
+
+  const jumpToComment = (trip: Trip, comment: TripComment) => {
+    if (comment.targetType === 'section') {
+      setActiveSectionKey(comment.targetId);
+      return;
+    }
+    if (comment.targetType === 'day') {
+      setActiveSectionKey('itinerary');
+      setJumpTarget({ dayId: comment.targetId, nonce: Date.now() });
+      return;
+    }
+    if (comment.targetType === 'entry') {
+      const parentDay = trip.days.find((d) =>
+        d.entries.some((e) => e.id === comment.targetId),
+      );
+      setActiveSectionKey('itinerary');
+      if (parentDay) {
+        setJumpTarget({ dayId: parentDay.id, entryId: comment.targetId, nonce: Date.now() });
+      }
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+    try {
+      const raw = localStorage.getItem('tp_local_comments');
+      const all = raw ? (JSON.parse(raw) as TripComment[]) : [];
+      localStorage.setItem(
+        'tp_local_comments',
+        JSON.stringify(all.filter((c) => c.id !== commentId)),
+      );
+    } catch {
+      // ignore
+    }
+    if (cloudEnabled) {
+      fetch(`/api/comments?id=${encodeURIComponent(commentId)}`, { method: 'DELETE' }).catch(
+        () => {},
+      );
+    }
+  };
+
+  // Auto-fetch missing og:image thumbnails once per entry when online
+  useEffect(() => {
+    if (!activeTrip || !navigator.onLine) return;
+    const pending: Array<{ dayId: string; entryId: string; url: string }> = [];
+    for (const d of activeTrip.days) {
+      for (const e of d.entries) {
+        if (e.placeUrl && e.placeThumb === null && /^https?:\/\//i.test(e.placeUrl)) {
+          pending.push({ dayId: d.id, entryId: e.id, url: e.placeUrl });
+        }
+      }
+    }
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      const updates = new Map<string, string>();
+      await Promise.all(
+        pending.slice(0, 8).map(async (item) => {
+          try {
+            const res = await fetch(`/api/og?url=${encodeURIComponent(item.url)}`);
+            if (!res.ok) return;
+            const data = (await res.json()) as { imageUrl?: string | null };
+            if (data.imageUrl) {
+              updates.set(item.entryId, data.imageUrl);
+            }
+          } catch {
+            // ignore
+          }
+        }),
+      );
+      if (cancelled || updates.size === 0) return;
+      setTrips((prev) => {
+        const next = prev.map((t) =>
+          t.id !== activeTrip.id
+            ? t
+            : {
+                ...t,
+                days: t.days.map((d) => ({
+                  ...d,
+                  entries: d.entries.map((e) =>
+                    updates.has(e.id) ? { ...e, placeThumb: updates.get(e.id)! } : e,
+                  ),
+                })),
+              },
+        );
+        saveTripsToIdb(next);
+        return next;
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTrip?.id]);
+  const activeSection =
+    activeTrip?.sections.find((s) => s.key === activeSectionKey) ||
+    activeTrip?.sections[0] ||
+    null;
+
+  const updateActiveTrip = (updater: (trip: Trip) => Trip) => {
+    if (!activeTrip) return;
+    const updated = trips.map((t) =>
+      t.id === activeTrip.id
+        ? { ...updater(t), updatedAt: new Date().toISOString() }
+        : t,
+    );
+    persistTrips(updated);
+  };
+
+  const handleSelectTrip = (tripId: string) => {
+    setActiveTripId(tripId);
+    try {
+      localStorage.setItem('tp_active_trip', tripId);
+    } catch {
+      // ignore
+    }
+    const target = trips.find((t) => t.id === tripId);
+    setActiveSectionKey(target?.sections[0]?.key || 'itinerary');
+    setEditMode(false);
+  };
+
+  const handleCreateTrip = (title: string, datesLabel: string) => {
+    const newTrip: Trip = {
+      id: uid(),
+      title,
+      datesLabel,
+      sortOrder: trips.length,
+      updatedAt: new Date().toISOString(),
+      sections: [
+        { id: uid(), key: 'itinerary', type: 'itinerary', title: '行程', sortOrder: 0 },
+        { id: uid(), key: 'todos', type: 'checklist', title: '待辦', sortOrder: 1 },
+      ],
+      checklistItems: [],
+      days: [{ id: uid(), label: 'Day 1', title: '', sortOrder: 0, entries: [] }],
+      notes: [],
+      packingGroups: [],
+    };
+    const next = [...trips, newTrip];
+    persistTrips(next);
+    setActiveTripId(newTrip.id);
+    setActiveSectionKey('itinerary');
+    setEditMode(true);
+  };
+
+  const handleImportMarkdown = (content: string) => {
+    const imported = parseAppleNotesMarkdown(content, trips.length);
+    const next = [...trips, imported];
+    persistTrips(next);
+    setActiveTripId(imported.id);
+    setActiveSectionKey(imported.sections[0]?.key || 'itinerary');
+    setEditMode(false);
+  };
+
+  const handleFetchOgThumb = async (dayId: string, entryId: string, url: string) => {
+    try {
+      const res = await fetch(`/api/og?url=${encodeURIComponent(url)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { imageUrl?: string | null };
+      if (data.imageUrl) {
+        updateActiveTrip((trip) => ({
+          ...trip,
+          days: trip.days.map((d) =>
+            d.id !== dayId
+              ? d
+              : {
+                  ...d,
+                  entries: d.entries.map((e) =>
+                    e.id === entryId ? { ...e, placeThumb: data.imageUrl || null } : e,
+                  ),
+                },
+          ),
+        }));
+      }
+    } catch {
+      // Ignore network/offline errors; fallback to solid MapPin placeholder
+    }
+  };
+
+  const pageCopySources: PageCopySource[] = (() => {
+    if (!activeTrip) return [];
+    const sources: PageCopySource[] = [];
+    for (const t of trips) {
+      if (t.id === activeTrip.id) continue;
+      for (const sec of t.sections) {
+        if (sec.type === 'itinerary') continue;
+        const md = sectionToMarkdown(t, sec.key);
+        if (md.trim()) {
+          sources.push({
+            id: `${t.id}:${sec.key}`,
+            label: `${t.title} · ${sec.title}`,
+            content: md,
+          });
+        }
+      }
+    }
+    return sources;
+  })();
+
+  if (shareTokenParam) {
+    if (!ready) return <div className="min-h-[100dvh] bg-[#f5f4f2]" />;
+    if (shareError || !sharedTrip) {
+      return (
+        <div className="flex min-h-[100dvh] items-center justify-center bg-[#f5f4f2] p-6 text-center">
+          <div className="shadow-embedded max-w-xs rounded-xl bg-white p-6">
+            <h1 className="font-serif-display text-lg font-medium text-[#17161a]">無法開啟分享</h1>
+            <p className="mt-2 text-xs text-[#6b6a72]">{shareError || '連結無效或已關閉'}</p>
+          </div>
+        </div>
+      );
+    }
+    const sharedSection =
+      sharedTrip.sections.find((s) => s.key === activeSectionKey) ||
+      sharedTrip.sections[0] ||
+      null;
+
+    return (
+      <div
+        className={`flex h-[100dvh] flex-col overflow-hidden bg-[#f5f4f2] text-[#17161a] transition-shadow ${
+          commentMode ? 'ring-2 ring-inset ring-[#8a2233]/70' : ''
+        }`}
+      >
+        <header className="safe-top shrink-0 border-b border-[#e3e1dd] bg-[#f5f4f2] px-3.5 pb-2">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="mb-1 flex items-center gap-2">
+                <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a2233]">
+                  {sharedTrip.datesLabel || 'SHARED TRIP'}
+                </span>
+                <span className="rounded bg-[#ededeb] px-1.5 py-0.5 text-[10px] text-[#6b6a72]">
+                  唯讀分享
+                </span>
+              </div>
+              <h1 className="font-serif-display truncate text-lg font-medium leading-tight text-[#17161a]">
+                {sharedTrip.title}
+              </h1>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCommentMode((v) => !v)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                commentMode
+                  ? 'bg-[#8a2233] text-white'
+                  : 'shadow-embedded border border-[#8a2233]/35 bg-white text-[#8a2233]'
+              }`}
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              {commentMode ? '結束留言' : '留言'}
+            </button>
+          </div>
+        </header>
+
+        <SectionTabs
+          sections={sharedTrip.sections}
+          activeKey={activeSectionKey === '__comments__' ? '__comments__' : sharedSection?.key || ''}
+          editMode={false}
+          showCommentsTab={true}
+          commentsCount={comments.length}
+          onSelect={(key) => setActiveSectionKey(key)}
+          onAddSection={() => {}}
+          onRenameSection={() => {}}
+          onDeleteSection={() => {}}
+          onReorderSections={() => {}}
+        />
+
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {activeSectionKey === '__comments__' ? (
+            <CommentsBoardView
+              trip={sharedTrip}
+              comments={comments}
+              canDeleteComments={false}
+              onJumpToComment={(c) => jumpToComment(sharedTrip, c)}
+            />
+          ) : sharedSection?.type === 'itinerary' ? (
+            <ItineraryView
+              days={sharedTrip.days}
+              editMode={false}
+              comments={comments}
+              commentMode={commentMode}
+              canComment={true}
+              jumpTarget={jumpTarget}
+              onUpdateDays={() => {}}
+              onFetchOgThumb={() => {}}
+              onAddComment={handleAddComment}
+            />
+          ) : (
+            sharedSection && (
+              <PageEditorView
+                sectionKey={sharedSection.key}
+                content={sectionToMarkdown(sharedTrip, sharedSection.key)}
+                editMode={false}
+                comments={comments}
+                commentMode={commentMode}
+                canComment={true}
+                onChangeContent={() => {}}
+                onAddComment={handleAddComment}
+              />
+            )
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  if (authState === 'required') {
+    return (
+      <AuthGate
+        googleEnabled={authMethods.googleEnabled}
+        passcodeEnabled={authMethods.passcodeEnabled}
+        onAuthenticated={async () => {
+          setAuthState('ok');
+          if (cloudEnabled && navigator.onLine) {
+            try {
+              const syncRes = await fetch('/api/sync');
+              if (syncRes.ok) {
+                const syncData = (await syncRes.json()) as {
+                  cloudConfigured?: boolean;
+                  trips?: Trip[];
+                };
+                if (syncData.cloudConfigured && Array.isArray(syncData.trips) && syncData.trips.length > 0) {
+                  setTrips(syncData.trips);
+                  await saveTripsToIdb(syncData.trips);
+                  const preferred = syncData.trips.find((t) => !t.archived) || syncData.trips[0];
+                  if (preferred) {
+                    setActiveTripId(preferred.id);
+                    setActiveSectionKey(preferred.sections[0]?.key || 'itinerary');
+                  }
+                  setSyncStatus('synced');
+                }
+              }
+            } catch {
+              // ignore
+            }
+          }
+        }}
+      />
+    );
+  }
+
+  if (!ready) {
+    return <div className="min-h-[100dvh] bg-[#f5f4f2]" />;
+  }
+
+  return (
+    <div
+      className={`flex h-[100dvh] flex-col overflow-hidden bg-[#f5f4f2] text-[#17161a] transition-shadow ${
+        editMode ? 'ring-2 ring-inset ring-[#8a2233]/70' : ''
+      }`}
+    >
+      <Header
+        trips={trips}
+        activeTrip={activeTrip}
+        editMode={editMode}
+        syncStatus={syncStatus}
+        onSelectTrip={handleSelectTrip}
+        onToggleEditMode={() => setEditMode((v) => !v)}
+        onCreateTrip={handleCreateTrip}
+        onUpdateTripMeta={(title, datesLabel) =>
+          updateActiveTrip((t) => ({ ...t, title, datesLabel }))
+        }
+        onArchiveTrip={(tripId, archived) => {
+          const next = trips.map((t) =>
+            t.id === tripId
+              ? { ...t, archived, updatedAt: new Date().toISOString() }
+              : t,
+          );
+          persistTrips(next);
+          if (archived && activeTrip?.id === tripId) {
+            const nextActive = next.find((t) => !t.archived) || next[0] || null;
+            setActiveTripId(nextActive?.id || '');
+            setActiveSectionKey(nextActive?.sections[0]?.key || 'itinerary');
+          }
+          setEditMode(false);
+        }}
+        onUpdateShareToken={(tripId, shareToken) => {
+          const next = trips.map((t) =>
+            t.id === tripId ? { ...t, shareToken, updatedAt: new Date().toISOString() } : t,
+          );
+          persistTrips(next);
+        }}
+        onDeleteTrip={(tripId) => {
+          const targetId = tripId || activeTrip?.id;
+          if (!targetId) return;
+          const remaining = trips.filter((t) => t.id !== targetId);
+          persistTrips(remaining);
+          if (activeTrip?.id === targetId) {
+            const nextActive = remaining.find((t) => !t.archived) || remaining[0] || null;
+            setActiveTripId(nextActive?.id || '');
+            setActiveSectionKey(nextActive?.sections[0]?.key || 'itinerary');
+          }
+          setEditMode(false);
+        }}
+        onImportMarkdown={handleImportMarkdown}
+        onRestoreBackup={(restored) => {
+          persistTrips(restored);
+          const nextActive = restored.find((t) => !t.archived) || restored[0];
+          if (nextActive) {
+            setActiveTripId(nextActive.id);
+            setActiveSectionKey(nextActive.sections[0]?.key || 'itinerary');
+          }
+        }}
+        onResetSeeds={() => {
+          const seeds = createSeedTrips();
+          persistTrips(seeds);
+          setActiveTripId(seeds[0].id);
+          setActiveSectionKey(seeds[0].sections[0]?.key || 'itinerary');
+        }}
+      />
+
+      {activeTrip ? (
+        <>
+          <SectionTabs
+            sections={activeTrip.sections}
+            activeKey={activeSectionKey === '__comments__' ? '__comments__' : activeSection?.key || ''}
+            editMode={editMode}
+            copySources={pageCopySources}
+            showCommentsTab={comments.length > 0}
+            commentsCount={comments.length}
+            onSelect={(key) => setActiveSectionKey(key)}
+            onAddSection={(title, type: SectionType, initialContent?: string) => {
+              const key = `${type}-${Date.now()}`;
+              const cleanHtml = initialContent
+                ? markdownToTiptapHtml(initialContent).replace(
+                    /data-checked="true"/g,
+                    'data-checked="false"',
+                  )
+                : '';
+              updateActiveTrip((trip) => ({
+                ...trip,
+                sections: [
+                  ...trip.sections,
+                  { id: uid(), key, type, title, sortOrder: trip.sections.length },
+                ],
+                notes: cleanHtml.trim()
+                  ? [
+                      ...trip.notes,
+                      {
+                        id: uid(),
+                        sectionKey: key,
+                        text: cleanHtml,
+                        highlight: 'none' as const,
+                        sortOrder: 0,
+                      },
+                    ]
+                  : trip.notes,
+              }));
+              setActiveSectionKey(key);
+            }}
+            onRenameSection={(key, title) =>
+              updateActiveTrip((trip) => ({
+                ...trip,
+                sections: trip.sections.map((s) => (s.key === key ? { ...s, title } : s)),
+              }))
+            }
+            onDeleteSection={(key) => {
+              const target = activeTrip.sections.find((s) => s.key === key);
+              if (target?.type === 'itinerary') return;
+              const nextSections = activeTrip.sections.filter((s) => s.key !== key);
+              updateActiveTrip((trip) => ({
+                ...trip,
+                sections: nextSections,
+              }));
+              setActiveSectionKey(nextSections[0]?.key || '');
+            }}
+            onReorderSections={(nextSections) =>
+              updateActiveTrip((trip) => ({
+                ...trip,
+                sections: nextSections,
+              }))
+            }
+            onToggleShareVisibility={(key) =>
+              updateActiveTrip((trip) => ({
+                ...trip,
+                sections: trip.sections.map((s) =>
+                  s.key === key ? { ...s, hiddenOnShare: !s.hiddenOnShare } : s,
+                ),
+              }))
+            }
+          />
+
+          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {activeSectionKey === '__comments__' ? (
+              <CommentsBoardView
+                trip={activeTrip}
+                comments={comments}
+                canDeleteComments={true}
+                onJumpToComment={(c) => jumpToComment(activeTrip, c)}
+                onDeleteComment={handleDeleteComment}
+              />
+            ) : activeSection?.type === 'itinerary' ? (
+              <ItineraryView
+                days={activeTrip.days}
+                editMode={editMode}
+                comments={comments}
+                canComment={!editMode}
+                canDeleteComments={true}
+                jumpTarget={jumpTarget}
+                onUpdateDays={(days) => updateActiveTrip((trip) => ({ ...trip, days }))}
+                onFetchOgThumb={handleFetchOgThumb}
+                onAddComment={handleAddComment}
+                onDeleteComment={handleDeleteComment}
+              />
+            ) : (
+              activeSection && (
+                <PageEditorView
+                  sectionKey={activeSection.key}
+                  content={sectionToMarkdown(activeTrip, activeSection.key)}
+                  editMode={editMode}
+                  copySources={pageCopySources}
+                  comments={comments}
+                  canComment={!editMode}
+                  canDeleteComments={true}
+                  onAddComment={handleAddComment}
+                  onDeleteComment={handleDeleteComment}
+                  onChangeContent={(nextContent) =>
+                    updateActiveTrip((trip) => {
+                      const remainingChecklist = trip.checklistItems.filter(
+                        (c) => c.sectionKey !== activeSection.key,
+                      );
+                      const remainingNotes = trip.notes.filter(
+                        (n) => (n.sectionKey || 'notes') !== activeSection.key,
+                      );
+                      const nextNotes = nextContent.trim()
+                        ? [
+                            ...remainingNotes,
+                            {
+                              id: uid(),
+                              sectionKey: activeSection.key,
+                              text: nextContent,
+                              highlight: 'none' as const,
+                              sortOrder: 0,
+                            },
+                          ]
+                        : remainingNotes;
+                      return {
+                        ...trip,
+                        checklistItems: remainingChecklist,
+                        notes: nextNotes,
+                        packingGroups:
+                          activeSection.key === 'packing' ? [] : trip.packingGroups,
+                      };
+                    })
+                  }
+                />
+              )
+            )}
+          </main>
+        </>
+      ) : (
+        <div className="mx-auto max-w-md px-6 py-20 text-center">
+          <h2 className="font-serif-display text-2xl font-medium text-[#17161a]">尚無旅程</h2>
+          <p className="mt-2 text-sm text-[#6b6a72]">
+            點選上方下拉選單可新增旅程、匯入備忘錄 Markdown，或載入範例旅程。
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;

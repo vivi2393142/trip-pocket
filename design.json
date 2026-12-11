@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "trippocket-design-system",
+  "version": "1.0.0",
+  "aesthetic": "Editorial-restraint, quiet-luxury personal travel notebook PWA",
+  "references": ["my-closet", "bus-tracker"],
+  "colors": {
+    "ground": "#f5f4f2",
+    "surface": "#ffffff",
+    "surfaceSubtle": "#f9f8f6",
+    "surfaceNote": "#efefec",
+    "inkPrimary": "#17161a",
+    "inkMuted": "#6b6a72",
+    "borderHairline": "#e3e1dd",
+    "accent": "#8a2233",
+    "statusNeutral": "#ededeb"
+  },
+  "typography": {
+    "displaySerif": {
+      "family": "'Newsreader', 'Noto Serif TC', Georgia, serif",
+      "weights": [500, 600],
+      "tracking": "-0.02em",
+      "usage": "Trip title, empty state headings"
+    },
+    "uiSans": {
+      "family": "'Inter', 'PingFang TC', -apple-system, BlinkMacSystemFont, sans-serif",
+      "weights": [400, 500, 600],
+      "usage": "Itinerary entries, checklist items, notes, forms, tab labels"
+    },
+    "mono": {
+      "family": "'Space Mono', ui-monospace, SFMono-Regular, monospace",
+      "weights": [400, 700],
+      "usage": "4-digit times (0605-0713), date chips, eyebrow micro-labels, packing progress counters"
+    }
+  },
+  "shape": {
+    "radiusPill": "8px",
+    "radiusCard": "12px",
+    "radiusChip": "9999px",
+    "shadowEmbedded": "0 2px 3px -1px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(23, 22, 26, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
+  },
+  "categoryTags": {
+    "rule": "Pale tinted background + dark readable ink, small Lucide icon, no gray background, no colorful emoji",
+    "variants": {
+      "transport": { "label": "交通", "bg": "#e8f0fa", "text": "#1e4b82", "icon": "TrainFront" },
+      "flight":    { "label": "飛機", "bg": "#eaecfc", "text": "#2e358f", "icon": "Plane" },
+      "food":      { "label": "吃飯", "bg": "#fdf0e4", "text": "#924212", "icon": "Utensils" },
+      "activity":  { "label": "活動", "bg": "#e7f4ea", "text": "#1d5e34", "icon": "Compass" },
+      "stay":      { "label": "住宿", "bg": "#f2ecfa", "text": "#552d85", "icon": "BedDouble" },
+      "confirmed": { "label": "已確認", "bg": "#e3f5f3", "text": "#135d58", "icon": "CheckCircle2" },
+      "wishlist":  { "label": "想去", "bg": "#fcebf1", "text": "#8d244b", "icon": "Heart" }
+    }
+  },
+  "highlights": {
+    "rule": "Apple Notes style subtle highlighter tint on checklist, entry, note, or packing items",
+    "variants": {
+      "none":   { "bg": "transparent", "border": "transparent" },
+      "yellow": { "bg": "#fef7d6", "border": "#f3df8a" },
+      "pink":   { "bg": "#fce9f0", "border": "#f2bdd2" },
+      "green":  { "bg": "#e8f5e9", "border": "#b5dfc0" },
+      "blue":   { "bg": "#e8f2fc", "border": "#b7d6f5" }
+    }
+  },
+  "pwaIcon": {
+    "styleReference": "my-closet/public/icon.svg",
+    "background": "#f5f4f2",
+    "innerFrameStroke": "#e3e1dd",
+    "lineArtInk": "#17161a",
+    "accentDot": "#8a2233",
+    "motif": "Minimalist editorial folded map / compass pin line-art with single oxblood destination dot"
+  },
+  "mobileUx": {
+    "viewportHeight": "100dvh",
+    "safeArea": ["env(safe-area-inset-top)", "env(safe-area-inset-bottom)"],
+    "gestures": {
+      "sectionTabs": "Tap only (no horizontal swipe so day-swipe never conflicts)",
+      "itineraryDays": "Horizontal swipe changes day (left = next, right = prev) only when horizontal delta dominates vertical scroll"
+    },
+    "safety": "Default browse mode locks all text inputs; only checkboxes, collapse toggles, day chips, and place links are interactive until Edit mode is enabled"
+  }
+}

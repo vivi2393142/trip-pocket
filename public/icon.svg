@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#f5f4f2" />
+  <rect x="28" y="28" width="456" height="456" rx="90" stroke="#e3e1dd" stroke-width="2" />
+  <!-- Minimalist editorial folded map silhouette -->
+  <path
+    d="M126 172l86-34 88 34 86-34v206l-86 34-88-34-86 34V172Z"
+    stroke="#17161a"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M212 138v206M300 172v206"
+    stroke="#17161a"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+  <!-- Single oxblood destination dot -->
+  <circle cx="300" cy="242" r="18" fill="#8a2233" />
+</svg>
