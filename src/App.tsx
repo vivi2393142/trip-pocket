@@ -546,16 +546,12 @@ export function App() {
         <header className="safe-top shrink-0 border-b border-[#e3e1dd] bg-[#f5f4f2] px-3.5 pb-2">
           <div className="mx-auto flex max-w-2xl items-end justify-between gap-2">
             <div className="min-w-0">
-              <div className="mb-0.5 flex items-center gap-2">
+              <div className="mb-0.5 flex items-center gap-1.5">
                 <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a2233]">
                   {sharedTrip.datesLabel || 'SHARED TRIP'}
                 </span>
-                <span
-                  title="唯讀分享"
-                  className="font-mono-tech inline-flex items-center gap-0.5 text-[9.5px] uppercase tracking-wider text-[#6b6a72]"
-                >
+                <span title="唯讀分享" className="inline-flex items-center text-[#6b6a72]">
                   <Lock className="h-2.5 w-2.5" />
-                  READ ONLY
                 </span>
               </div>
               <h1 className="font-serif-display truncate text-lg font-medium leading-tight text-[#17161a]">
