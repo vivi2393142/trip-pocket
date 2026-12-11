@@ -238,7 +238,7 @@ export function App() {
       cancelled = true;
       window.removeEventListener('focus', onFocus);
     };
-  }, [shareTokenParam, sharedTrip?.id, activeTrip?.id]);
+  }, [shareTokenParam, sharedTrip?.id, activeTrip?.id, authState]);
 
   const handleAddComment = async (
     targetType: 'day' | 'entry' | 'section' | 'trip',
@@ -719,7 +719,7 @@ export function App() {
             activeKey={activeSectionKey === '__comments__' ? '__comments__' : activeSection?.key || ''}
             editMode={editMode}
             copySources={pageCopySources}
-            showCommentsTab={comments.length > 0}
+            showCommentsTab={true}
             commentsCount={comments.length}
             onSelect={(key) => setActiveSectionKey(key)}
             onAddSection={(title, type: SectionType, initialContent?: string) => {
