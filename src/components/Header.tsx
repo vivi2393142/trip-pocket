@@ -68,6 +68,8 @@ export const Header: React.FC<HeaderProps> = ({
   const [showShareModal, setShowShareModal] = useState(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importText, setImportText] = useState('');
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description?: string;
@@ -330,7 +332,11 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      setImportText('');
+                      setShowImportModal(true);
+                    }}
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
                   >
                     <FileUp className="h-4 w-4" />
@@ -460,8 +466,69 @@ export const Header: React.FC<HeaderProps> = ({
         type="file"
         accept=".md,.txt,text/markdown,text/plain"
         className="hidden"
-        onChange={handleFileChange}
+        onChange={(e) => {
+          handleFileChange(e);
+          setShowImportModal(false);
+        }}
       />
+
+      {/* Paste or Upload Markdown Modal */}
+      {showImportModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4"
+          onClick={() => setShowImportModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="shadow-embedded safe-bottom w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl"
+          >
+            <h2 className="font-serif-display text-base font-medium text-[#17161a]">
+              匯入備忘錄
+            </h2>
+            <p className="mt-1 text-xs text-[#6b6a72]">
+              直接貼上 AI 或備忘錄產出的 Markdown 內容，或從裝置選擇 `.md` 檔案。
+            </p>
+            <textarea
+              rows={8}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder="# 《旅程名稱｜3/7～3/11》&#10;# [ 行程 ]&#10;## 📌 3/7 (六) 台北 → 東京&#10;✈ 0850-1255 BR198 TPE → NRT"
+              className="font-mono-tech mt-3 w-full resize-none rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] p-3 text-xs leading-relaxed text-[#17161a] focus:border-[#8a2233] focus:outline-none"
+            />
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1.5 rounded-lg border border-[#e3e1dd] px-3 py-1.5 text-xs text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+              >
+                <FileUp className="h-3.5 w-3.5" />
+                選擇 .md 檔案
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowImportModal(false)}
+                  className="rounded-lg px-3 py-1.5 text-xs text-[#6b6a72] hover:bg-[#f5f4f2]"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={!importText.trim()}
+                  onClick={() => {
+                    onImportMarkdown(importText);
+                    setImportText('');
+                    setShowImportModal(false);
+                  }}
+                  className="rounded-lg bg-[#8a2233] px-4 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                >
+                  匯入
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Trip Modal */}
       {(showNewModal || showEditMeta) && (
