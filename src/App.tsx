@@ -60,13 +60,22 @@ export function App() {
   const shareTokenParam = getShareTokenFromLocation();
   const inLiff = isLiffBrowser();
 
+  const stepSectionTab = (sections: Trip['sections'], currentKey: string, delta: -1 | 1) => {
+    const orderedKeys = [...sections.map((s) => s.key), '__comments__'];
+    const idx = orderedKeys.indexOf(currentKey);
+    if (idx === -1) return;
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < orderedKeys.length) {
+      setActiveSectionKey(orderedKeys[nextIdx]);
+    }
+  };
+
   const makeTabSwipeHandlers = (
     sections: Trip['sections'],
     currentKey: string,
     disabled: boolean,
   ) => {
     if (disabled) return {};
-    const orderedKeys = [...sections.map((s) => s.key), '__comments__'];
     return {
       onTouchStart: (e: React.TouchEvent) => {
         if (e.touches.length !== 1) return;
@@ -82,12 +91,7 @@ export function App() {
         const dx = e.changedTouches[0].clientX - start.x;
         const dy = e.changedTouches[0].clientY - start.y;
         if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-        const idx = orderedKeys.indexOf(currentKey);
-        if (idx === -1) return;
-        const nextIdx = dx < 0 ? idx + 1 : idx - 1;
-        if (nextIdx >= 0 && nextIdx < orderedKeys.length) {
-          setActiveSectionKey(orderedKeys[nextIdx]);
-        }
+        stepSectionTab(sections, currentKey, dx < 0 ? 1 : -1);
       },
     };
   };
@@ -706,6 +710,8 @@ export function App() {
               onUpdateDays={() => {}}
               onFetchOgThumb={() => {}}
               onAddComment={handleAddComment}
+              onSwipePrevTab={() => stepSectionTab(sharedTrip.sections, sharedSection?.key || '', -1)}
+              onSwipeNextTab={() => stepSectionTab(sharedTrip.sections, sharedSection?.key || '', 1)}
             />
           ) : (
             sharedSection && (
@@ -936,6 +942,8 @@ export function App() {
                 onFetchOgThumb={handleFetchOgThumb}
                 onAddComment={handleAddComment}
                 onDeleteComment={handleDeleteComment}
+                onSwipePrevTab={() => stepSectionTab(activeTrip.sections, activeSection?.key || '', -1)}
+                onSwipeNextTab={() => stepSectionTab(activeTrip.sections, activeSection?.key || '', 1)}
               />
             ) : (
               activeSection && (

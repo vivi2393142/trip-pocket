@@ -21,6 +21,8 @@ interface ItineraryViewProps {
   onFetchOgThumb: (dayId: string, entryId: string, url: string) => void;
   onAddComment?: (targetType: 'day' | 'entry', targetId: string, author: string, text: string) => void;
   onDeleteComment?: (commentId: string) => void;
+  onSwipePrevTab?: () => void;
+  onSwipeNextTab?: () => void;
 }
 
 function uid(): string {
@@ -40,6 +42,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   onFetchOgThumb,
   onAddComment,
   onDeleteComment,
+  onSwipePrevTab,
+  onSwipeNextTab,
 }) => {
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [expandedEntryId, setExpandedEntryId] = useState<string | null>(null);
@@ -97,13 +101,21 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
     touchStartRef.current = null;
 
     // Trigger only when horizontal swipe clearly dominates vertical scroll
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx < 0 && safeIndex < days.length - 1) {
-        setActiveDayIndex(safeIndex + 1);
-        setExpandedEntryId(null);
-      } else if (dx > 0 && safeIndex > 0) {
-        setActiveDayIndex(safeIndex - 1);
-        setExpandedEntryId(null);
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) {
+        if (safeIndex < days.length - 1) {
+          setActiveDayIndex(safeIndex + 1);
+          setExpandedEntryId(null);
+        } else if (!editMode) {
+          onSwipeNextTab?.();
+        }
+      } else if (dx > 0) {
+        if (safeIndex > 0) {
+          setActiveDayIndex(safeIndex - 1);
+          setExpandedEntryId(null);
+        } else if (!editMode) {
+          onSwipePrevTab?.();
+        }
       }
     }
   };
