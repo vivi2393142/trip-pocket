@@ -2,8 +2,10 @@ import React, { useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Download,
   Eye,
   EyeOff,
@@ -18,6 +20,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { Trip } from '../types/travel';
+import { AI_IMPORT_PROMPT } from '../utils/importMarkdown';
 import { getShareUrl } from '../utils/liff';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -64,6 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [showEditMeta, setShowEditMeta] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description?: string;
@@ -331,6 +335,24 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <FileUp className="h-4 w-4" />
                     匯入備忘錄 (.md)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard?.writeText(AI_IMPORT_PROMPT).catch(() => {});
+                      setCopiedPrompt(true);
+                      window.setTimeout(() => setCopiedPrompt(false), 2000);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                  >
+                    {copiedPrompt ? (
+                      <Check className="h-4 w-4 text-[#8a2233]" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    <span className={copiedPrompt ? 'font-medium text-[#8a2233]' : ''}>
+                      {copiedPrompt ? '已複製 AI 匯入 Prompt' : '複製 AI 匯入 Prompt'}
+                    </span>
                   </button>
                   <div className="my-1 border-t border-[#e3e1dd]/70" />
                   <button
