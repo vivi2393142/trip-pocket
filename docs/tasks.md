@@ -34,12 +34,13 @@
 - [x] 實作唯讀分享連結（`/?share=<token>`）與管理分頁「分享時隱藏」開關（`/api/share`）
 - [x] 升級非行程分頁為 TipTap 所見即所得備忘錄編輯器、Bottom Sheet 編輯、自製四位數時間選擇器與自動 Light/Dark Mode
 - [x] 初始化 Git 版本控制（`git init`）
-- [ ] 部署至 Vercel Hobby（設定 Supabase 與環境變數）並於 iPhone Safari 實機測試「加入主畫面」與離線閱讀
+- [x] 部署至 Vercel Hobby（Turso libSQL + Google OAuth 白名單 + LIFF 分享入口）並於 iPhone Safari 實機測試
 - [ ] 補齊真實 iPhone 實機截圖至 `docs/screenshots/` 並更新 `README.md`
-- [ ] 建立 Notion `Side Project: TripPocket` 維運紀錄子頁（於 `Side Projects` 下），記錄線上網址、GitHub Repo、免費額度與自動扣款狀態（Vercel / Supabase / Google OAuth）、控制台與停用步驟、環境變數名稱及省額度機制
+- [x] 建立 Notion `Side Project: TripPocket` 維運紀錄子頁（於 `Side Projects` 下），記錄線上網址、GitHub Repo、免費額度與自動扣款狀態（Vercel / Turso / Google OAuth）、控制台與停用步驟、環境變數名稱及省額度機制
 
 ---
 
 ## Phase 2 (Post-MVP)：旅伴互動與進階擴充
-- [x] 唯讀分享頁「自由位置留言／建議」功能（Append-Only 留言掛載於天數或單筆行程旁，不覆蓋主行程）
-- [ ] 補齊 Google OAuth 白名單登入（`/api/auth/google.ts`）
+- [x] 唯讀分享頁「自由位置留言串」功能（Append-Only 留言掛載於天數、單筆行程或分頁旁，支援編輯者回覆與總覽跳轉）
+- [x] 補齊 Google OAuth 白名單登入（`/api/auth/google.ts`、`/api/auth/callback.ts`）
+- [ ] 編輯快照與版本紀錄（`trip_revisions`：每次「完成編輯」自動存檔，於旅程選單可檢視並還原指定版本）
