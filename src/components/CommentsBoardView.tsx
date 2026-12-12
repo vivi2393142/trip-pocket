@@ -78,7 +78,9 @@ export const CommentsBoardView: React.FC<CommentsBoardViewProps> = ({
     <div className="safe-bottom mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3.5 pb-20 pt-3">
       {threads.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#e3e1dd] px-4 py-10 text-center text-sm text-[#6b6a72]">
-          目前沒有留言
+          {canDeleteComments
+            ? '目前沒有留言'
+            : '目前沒有留言，點擊右上角「留言」即可在各項目旁討論'}
         </div>
       ) : (
         <div className="space-y-2.5">
