@@ -57,6 +57,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const entryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const baseViewportHeightRef = useRef<number>(0);
   const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
 
   useEffect(() => {
@@ -65,8 +66,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       return;
     }
     const vv = window.visualViewport;
+    baseViewportHeightRef.current = Math.max(
+      baseViewportHeightRef.current,
+      window.innerHeight,
+      vv.height,
+    );
     const update = () => {
-      const keyboardOpen = vv.height < window.innerHeight - 80;
+      baseViewportHeightRef.current = Math.max(
+        baseViewportHeightRef.current,
+        window.innerHeight,
+        vv.height,
+      );
+      const keyboardOpen = vv.height < baseViewportHeightRef.current - 100;
       setVvBox(
         keyboardOpen
           ? { top: Math.round(vv.offsetTop), height: Math.round(vv.height) }
@@ -584,6 +595,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     top: `${vvBox.top}px`,
                     height: `${vvBox.height}px`,
                     bottom: 'auto',
+                    paddingBottom: '64px',
                   }
                 : undefined
             }
@@ -598,17 +610,16 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                 }, 150);
               }}
-              className="no-scrollbar shadow-embedded safe-bottom max-h-[92dvh] w-full max-w-lg overscroll-contain overflow-y-auto rounded-t-2xl bg-white p-4 sm:rounded-2xl"
+              className="shadow-embedded flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl"
               style={
                 vvBox
                   ? {
-                      maxHeight: `${Math.max(220, vvBox.height - 12)}px`,
-                      paddingBottom: '16px',
+                      maxHeight: `${Math.max(220, vvBox.height - 76)}px`,
                     }
                   : undefined
               }
             >
-              <div className="mb-3 flex items-center justify-between border-b border-[#e3e1dd] pb-2.5">
+              <div className="flex shrink-0 items-center justify-between border-b border-[#e3e1dd] px-4 py-3">
                 <h3 className="font-serif-display text-sm font-semibold text-[#17161a]">
                   編輯行程
                 </h3>
@@ -621,7 +632,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="no-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4">
                 <div className="grid grid-cols-2 gap-2.5">
                   <TimeField
                     label="開始時間"
@@ -736,7 +747,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#e3e1dd] pt-3">
+              <div
+                className={`flex shrink-0 items-center justify-between border-t border-[#e3e1dd] px-4 py-2.5 ${
+                  vvBox ? '' : 'safe-bottom'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => deleteDayEntry(activeDay.id, editingEntry.id)}
