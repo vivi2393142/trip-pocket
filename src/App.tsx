@@ -56,6 +56,7 @@ export function App() {
     });
   };
   const [jumpTarget, setJumpTarget] = useState<{ dayId: string; entryId?: string; nonce: number } | null>(null);
+  const [vvHeight, setVvHeight] = useState<number | null>(null);
   const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const fetchedOgKeysRef = useRef<Set<string>>(new Set());
   const shareTokenParam = getShareTokenFromLocation();
@@ -281,6 +282,25 @@ export function App() {
         // Offline or local Vite dev without /api
       }
     })();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const update = () => {
+      const keyboardOpen = vv.height < window.innerHeight - 80;
+      setVvHeight(keyboardOpen ? Math.round(vv.height) : null);
+      if (keyboardOpen && vv.offsetTop > 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
   }, []);
 
   useEffect(() => {
@@ -859,6 +879,7 @@ export function App() {
 
   return (
     <div
+      style={vvHeight ? { height: `${vvHeight}px` } : undefined}
       className={`flex h-[100dvh] flex-col overflow-hidden bg-[#f5f4f2] text-[#17161a] transition-shadow ${
         editMode ? 'ring-2 ring-inset ring-[#8a2233]/70' : ''
       }`}
