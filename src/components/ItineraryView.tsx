@@ -57,6 +57,30 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const entryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
+
+  useEffect(() => {
+    if (!expandedEntryId || typeof window === 'undefined' || !window.visualViewport) {
+      setVvBox(null);
+      return;
+    }
+    const vv = window.visualViewport;
+    const update = () => {
+      const keyboardOpen = vv.height < window.innerHeight - 80;
+      setVvBox(
+        keyboardOpen
+          ? { top: Math.round(vv.offsetTop), height: Math.round(vv.height) }
+          : null,
+      );
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, [expandedEntryId]);
 
   const safeIndex = Math.min(activeDayIndex, Math.max(0, days.length - 1));
   const activeDay = days[safeIndex] || null;
@@ -554,11 +578,35 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         return (
           <div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4"
+            style={
+              vvBox
+                ? {
+                    top: `${vvBox.top}px`,
+                    height: `${vvBox.height}px`,
+                    bottom: 'auto',
+                  }
+                : undefined
+            }
             onClick={() => setExpandedEntryId(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
+              onFocusCapture={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (!target) return;
+                window.setTimeout(() => {
+                  target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }, 150);
+              }}
               className="no-scrollbar shadow-embedded safe-bottom max-h-[92dvh] w-full max-w-lg overscroll-contain overflow-y-auto rounded-t-2xl bg-white p-4 sm:rounded-2xl"
+              style={
+                vvBox
+                  ? {
+                      maxHeight: `${Math.max(220, vvBox.height - 12)}px`,
+                      paddingBottom: '16px',
+                    }
+                  : undefined
+              }
             >
               <div className="mb-3 flex items-center justify-between border-b border-[#e3e1dd] pb-2.5">
                 <h3 className="font-serif-display text-sm font-semibold text-[#17161a]">
