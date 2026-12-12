@@ -37,6 +37,7 @@ interface HeaderProps {
   onUpdateTripMeta: (title: string, datesLabel: string) => void;
   onArchiveTrip: (tripId: string, archived: boolean) => void;
   onUpdateShareToken: (tripId: string, token: string | undefined) => void;
+  onPreviewShare?: () => void;
   onDeleteTrip: (tripId?: string) => void;
   onImportMarkdown: (content: string) => void;
   onRestoreBackup: (trips: Trip[]) => void;
@@ -56,6 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
   onUpdateTripMeta,
   onArchiveTrip,
   onUpdateShareToken,
+  onPreviewShare,
   onDeleteTrip,
   onImportMarkdown,
   onRestoreBackup,
@@ -622,6 +624,20 @@ export const Header: React.FC<HeaderProps> = ({
             <p className="mt-1 text-xs leading-relaxed text-[#6b6a72]">
               朋友打開連結只能瀏覽，無法編輯；在「管理分頁」設為隱藏的分頁不會出現在分享頁中。
             </p>
+
+            {onPreviewShare && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowShareModal(false);
+                  onPreviewShare();
+                }}
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] py-2 text-xs font-medium text-[#17161a] hover:bg-[#f5f4f2]"
+              >
+                <Eye className="h-3.5 w-3.5 text-[#8a2233]" />
+                預覽分享畫面（唯讀視角）
+              </button>
+            )}
 
             {activeTrip.shareToken ? (
               <div className="mt-4 space-y-3">

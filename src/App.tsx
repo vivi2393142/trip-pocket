@@ -36,6 +36,7 @@ export function App() {
   const [shareError, setShareError] = useState<string>('');
   const [comments, setComments] = useState<TripComment[]>([]);
   const [commentMode, setCommentMode] = useState<boolean>(false);
+  const [previewShare, setPreviewShare] = useState<boolean>(false);
   const [showComments, setShowComments] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('tp_show_comments');
@@ -363,6 +364,16 @@ export function App() {
   }, [cloudEnabled]);
 
   const activeTrip = trips.find((t) => t.id === activeTripId) || trips[0] || null;
+
+  const previewTrip: Trip | null =
+    !shareTokenParam && previewShare && activeTrip
+      ? {
+          ...activeTrip,
+          sections: activeTrip.sections.filter((s) => !s.hiddenOnShare),
+        }
+      : null;
+
+  const readOnlyTrip = shareTokenParam ? sharedTrip : previewTrip;
 
   // Load comments for sharedTrip or activeTrip (cloud /api/comments + localStorage fallback)
   useEffect(() => {
@@ -713,9 +724,9 @@ export function App() {
     return sources;
   })();
 
-  if (shareTokenParam) {
-    if (!ready) return <div className="min-h-[100dvh] bg-[#f5f4f2]" />;
-    if (shareError || !sharedTrip) {
+  if (shareTokenParam || previewTrip) {
+    if (shareTokenParam && !ready) return <div className="min-h-[100dvh] bg-[#f5f4f2]" />;
+    if (!readOnlyTrip || (shareTokenParam && shareError)) {
       return (
         <div className="flex min-h-[100dvh] items-center justify-center bg-[#f5f4f2] p-6 text-center">
           <div className="shadow-embedded max-w-xs rounded-xl bg-white p-6">
@@ -726,8 +737,8 @@ export function App() {
       );
     }
     const sharedSection =
-      sharedTrip.sections.find((s) => s.key === activeSectionKey) ||
-      sharedTrip.sections[0] ||
+      readOnlyTrip.sections.find((s) => s.key === activeSectionKey) ||
+      readOnlyTrip.sections[0] ||
       null;
 
     return (
@@ -747,34 +758,48 @@ export function App() {
             <div className="min-w-0">
               <div className="mb-0.5 flex items-center gap-1.5">
                 <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a2233]">
-                  {sharedTrip.datesLabel || 'SHARED TRIP'}
+                  {readOnlyTrip.datesLabel || 'SHARED TRIP'}
                 </span>
                 <span title="唯讀分享" className="inline-flex items-center text-[#6b6a72]">
                   <Lock className="h-2.5 w-2.5" />
                 </span>
               </div>
               <h1 className="font-serif-display truncate text-lg font-medium leading-tight text-[#17161a]">
-                {sharedTrip.title}
+                {readOnlyTrip.title}
               </h1>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setCommentMode((v) => !v)}
-              className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all ${
-                commentMode
-                  ? 'bg-[#8a2233] text-white'
-                  : 'shadow-embedded border border-[#8a2233]/35 bg-white text-[#8a2233]'
-              }`}
-            >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              {commentMode ? '結束留言' : '留言'}
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {previewTrip && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewShare(false);
+                    setCommentMode(false);
+                  }}
+                  className="shadow-embedded flex h-8 items-center rounded-lg bg-[#17161a] px-2.5 text-xs font-medium text-white"
+                >
+                  退出預覽
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setCommentMode((v) => !v)}
+                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all ${
+                  commentMode
+                    ? 'bg-[#8a2233] text-white'
+                    : 'shadow-embedded border border-[#8a2233]/35 bg-white text-[#8a2233]'
+                }`}
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" />
+                {commentMode ? '結束留言' : '留言'}
+              </button>
+            </div>
           </div>
         </header>
 
         <SectionTabs
-          sections={sharedTrip.sections}
+          sections={readOnlyTrip.sections}
           activeKey={activeSectionKey === '__comments__' ? '__comments__' : sharedSection?.key || ''}
           editMode={false}
           showCommentsTab={true}
@@ -788,7 +813,7 @@ export function App() {
 
         <main
           {...makeTabSwipeHandlers(
-            sharedTrip.sections,
+            readOnlyTrip.sections,
             activeSectionKey === '__comments__' ? '__comments__' : sharedSection?.key || '',
             activeSectionKey !== '__comments__' && sharedSection?.type === 'itinerary',
           )}
@@ -796,15 +821,15 @@ export function App() {
         >
           {activeSectionKey === '__comments__' ? (
             <CommentsBoardView
-              trip={sharedTrip}
+              trip={readOnlyTrip}
               comments={comments}
               canDeleteComments={false}
-              onJumpToComment={(c) => jumpToComment(sharedTrip, c)}
+              onJumpToComment={(c) => jumpToComment(readOnlyTrip, c)}
               onAddComment={handleAddComment}
             />
           ) : sharedSection?.type === 'itinerary' ? (
             <ItineraryView
-              days={sharedTrip.days}
+              days={readOnlyTrip.days}
               editMode={false}
               comments={comments}
               showComments={true}
@@ -814,14 +839,14 @@ export function App() {
               onUpdateDays={() => {}}
               onFetchOgThumb={() => {}}
               onAddComment={handleAddComment}
-              onSwipePrevTab={() => stepSectionTab(sharedTrip.sections, sharedSection?.key || '', -1)}
-              onSwipeNextTab={() => stepSectionTab(sharedTrip.sections, sharedSection?.key || '', 1)}
+              onSwipePrevTab={() => stepSectionTab(readOnlyTrip.sections, sharedSection?.key || '', -1)}
+              onSwipeNextTab={() => stepSectionTab(readOnlyTrip.sections, sharedSection?.key || '', 1)}
             />
           ) : (
             sharedSection && (
               <PageEditorView
                 sectionKey={sharedSection.key}
-                content={sectionToMarkdown(sharedTrip, sharedSection.key)}
+                content={sectionToMarkdown(readOnlyTrip, sharedSection.key)}
                 editMode={false}
                 readOnly={true}
                 comments={comments}
@@ -916,6 +941,10 @@ export function App() {
             t.id === tripId ? { ...t, shareToken, updatedAt: new Date().toISOString() } : t,
           );
           persistTrips(next);
+        }}
+        onPreviewShare={() => {
+          setEditMode(false);
+          setPreviewShare(true);
         }}
         onDeleteTrip={(tripId) => {
           const targetId = tripId || activeTrip?.id;
