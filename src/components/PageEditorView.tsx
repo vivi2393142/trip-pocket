@@ -248,7 +248,11 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   );
 
   return (
-    <div className="safe-bottom mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto px-3.5 pb-20 pt-2.5">
+    <div
+      className={`mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-3.5 pt-2.5 ${
+        editMode ? 'overflow-hidden pb-3' : 'safe-bottom overflow-y-auto pb-20'
+      }`}
+    >
       {!editMode && showComments && (commentMode || sectionComments.length > 0) && (
         <div className="mb-2 flex justify-end">
           <button
@@ -268,10 +272,10 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
         </div>
       )}
       {editMode ? (
-        <div className="shadow-embedded rounded-xl bg-white p-3">
-          {/* WYSIWYG Toolbar — grouped clusters that wrap as whole groups */}
+        <div className="shadow-embedded flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-white">
+          {/* WYSIWYG Toolbar — frozen at top while editor content scrolls */}
           {editor && (
-            <div className="mb-2.5 flex flex-wrap items-center gap-2 border-b border-[#e3e1dd] pb-2.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#e3e1dd] bg-white px-3 py-2.5">
               {/* Group 1: Headings */}
               <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-[#f5f4f2] p-0.5">
                 {toolbarBtn(
@@ -390,7 +394,10 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
             </div>
           )}
 
-          <div className="min-h-[240px]" onClick={() => editor?.chain().focus().run()}>
+          <div
+            className="safe-bottom min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-2.5"
+            onClick={() => editor?.chain().focus().run()}
+          >
             <EditorContent editor={editor} />
           </div>
 
