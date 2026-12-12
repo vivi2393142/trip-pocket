@@ -97,6 +97,26 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
   const onChangeContentRef = useRef(onChangeContent);
   onChangeContentRef.current = onChangeContent;
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+  const [vvOffsetTop, setVvOffsetTop] = useState(0);
+
+  useEffect(() => {
+    if (!editMode || typeof window === 'undefined' || !window.visualViewport) {
+      setVvOffsetTop(0);
+      return;
+    }
+    const vv = window.visualViewport;
+    const update = () => {
+      const top = Math.max(0, Math.round(vv.offsetTop));
+      setVvOffsetTop(top > 24 ? top : 0);
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, [editMode]);
 
   const htmlContent = markdownToTiptapHtml(content);
 
@@ -273,9 +293,26 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
       )}
       {editMode ? (
         <div className="shadow-embedded flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-white">
-          {/* WYSIWYG Toolbar — frozen at top while editor content scrolls */}
+          {/* WYSIWYG Toolbar — frozen at top, and pinned via visualViewport when iOS keyboard pushes page */}
+          {editor && vvOffsetTop > 0 && <div className="h-[76px] shrink-0" />}
           {editor && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#e3e1dd] bg-white px-3 py-2.5">
+            <div
+              style={
+                vvOffsetTop > 0
+                  ? {
+                      position: 'fixed',
+                      top: vvOffsetTop,
+                      left: 0,
+                      right: 0,
+                      zIndex: 45,
+                      paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
+                    }
+                  : undefined
+              }
+              className={`flex shrink-0 flex-wrap items-center gap-2 border-b border-[#e3e1dd] bg-white px-3 py-2.5 ${
+                vvOffsetTop > 0 ? 'mx-auto max-w-2xl shadow-sm' : ''
+              }`}
+            >
               {/* Group 1: Headings */}
               <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-[#f5f4f2] p-0.5">
                 {toolbarBtn(
