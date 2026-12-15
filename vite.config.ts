@@ -132,6 +132,26 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' ||
+              url.hostname.endsWith('googleusercontent.com') ||
+              url.hostname.endsWith('ggpht.com') ||
+              /\.(?:png|jpe?g|webp|gif|avif|svg)(?:\?|$)/i.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'trippocket-images-v1',
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
     }),
   ],
