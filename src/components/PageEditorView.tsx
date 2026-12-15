@@ -397,7 +397,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
           )}
 
           <div
-            className="min-h-0 flex-1 overflow-y-auto px-3 pb-10 pt-2.5"
+            className="min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-2.5"
             onClick={() => editor?.chain().focus().run()}
           >
             <EditorContent editor={editor} />

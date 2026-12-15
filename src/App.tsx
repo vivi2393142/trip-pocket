@@ -288,8 +288,10 @@ export function App() {
   useEffect(() => {
     if (typeof window === 'undefined' || !window.visualViewport) return;
     const vv = window.visualViewport;
+    let baseHeight = Math.max(window.innerHeight, vv.height);
     const update = () => {
-      const keyboardOpen = vv.height < window.innerHeight - 80;
+      baseHeight = Math.max(baseHeight, window.innerHeight, vv.height);
+      const keyboardOpen = vv.height < baseHeight - 100;
       setVvHeight(keyboardOpen ? Math.round(vv.height) : null);
       if (keyboardOpen && vv.offsetTop > 0) {
         window.scrollTo(0, 0);
