@@ -338,7 +338,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
                     >
                       <History className="h-4 w-4" />
-                      版本紀錄（還原）
+                      版本記錄
                     </button>
                   </div>
                 )}

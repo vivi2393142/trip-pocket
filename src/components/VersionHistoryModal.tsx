@@ -115,7 +115,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
               <div className="flex items-center gap-1.5">
                 <History className="h-4 w-4 text-[#8a2233]" />
                 <h2 className="font-serif-display text-base font-medium text-[#17161a]">
-                  版本紀錄
+                  版本記錄
                 </h2>
               </div>
               <p className="mt-0.5 truncate text-xs text-[#6b6a72]">
