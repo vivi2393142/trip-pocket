@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, ExternalLink, MapPin, MessageSquarePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, MapPin, MessageSquarePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Day, Entry, TripComment } from '../types/travel';
 import { useVisualViewportModal } from '../hooks/useVisualViewportModal';
 import { formatTimeRange, getDomainLabel, sortEntriesByTime } from '../utils/timeSort';
@@ -556,30 +556,38 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4"
-            style={entryModalVp.overlayStyle}
+            className="fixed inset-0 z-50 flex flex-col bg-[#f5f4f2] sm:items-center sm:justify-center sm:bg-black/35 sm:p-4"
+            style={entryModalVp.fullScreenStyle}
             onClick={() => setExpandedEntryId(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
               onFocusCapture={entryModalVp.onFocusCapture}
-              className="shadow-embedded flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl"
-              style={entryModalVp.sheetStyle}
+              className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f4f2] sm:max-h-[90dvh] sm:max-w-lg sm:flex-none sm:rounded-2xl sm:bg-white sm:shadow-embedded"
             >
-              <div className="flex shrink-0 items-center justify-between border-b border-[#e3e1dd] px-4 py-3">
+              <div className="safe-top flex shrink-0 items-center justify-between border-b border-[#e3e1dd] bg-white px-4 py-2.5 sm:rounded-t-2xl sm:pt-3">
+                <button
+                  type="button"
+                  onClick={() => setExpandedEntryId(null)}
+                  className="flex items-center gap-0.5 rounded-lg py-1 pr-2 text-xs text-[#6b6a72] hover:text-[#17161a]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  返回
+                </button>
                 <h3 className="font-serif-display text-sm font-semibold text-[#17161a]">
                   編輯行程
                 </h3>
                 <button
                   type="button"
                   onClick={() => setExpandedEntryId(null)}
-                  className="rounded-lg p-1 text-[#6b6a72] hover:bg-[#f5f4f2]"
+                  className="flex items-center gap-1 rounded-lg bg-[#8a2233] px-3 py-1.5 text-xs font-medium text-white"
                 >
-                  <X className="h-4 w-4" />
+                  <Check className="h-3.5 w-3.5" />
+                  完成
                 </button>
               </div>
 
-              <div className="no-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4">
+              <div className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 pb-28 sm:pb-5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <TimeField
                     label="開始時間"
@@ -698,29 +706,16 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     />
                   </div>
                 </div>
-              </div>
-
-              <div
-                className={`flex shrink-0 items-center justify-between border-t border-[#e3e1dd] px-4 py-2.5 ${
-                  entryModalVp.keyboardOpen ? '' : 'safe-bottom'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => deleteDayEntry(activeDay.id, editingEntry.id)}
-                  className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#8a2233] hover:bg-[#fcebf1]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  刪除
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExpandedEntryId(null)}
-                  className="flex items-center gap-1 rounded-lg bg-[#17161a] px-4 py-1.5 text-xs font-medium text-white"
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  完成
-                </button>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => deleteDayEntry(activeDay.id, editingEntry.id)}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#8a2233]/25 bg-white py-2.5 text-xs font-medium text-[#8a2233] hover:bg-[#fcebf1]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    刪除此行程
+                  </button>
+                </div>
               </div>
             </div>
           </div>

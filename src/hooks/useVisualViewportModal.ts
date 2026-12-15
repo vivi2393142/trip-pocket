@@ -13,6 +13,7 @@ interface VisualViewportBox {
 export function useVisualViewportModal(open: boolean): {
   keyboardOpen: boolean;
   overlayStyle: CSSProperties | undefined;
+  fullScreenStyle: CSSProperties | undefined;
   sheetStyle: CSSProperties | undefined;
   onFocusCapture: (e: FocusEvent<HTMLElement>) => void;
 } {
@@ -64,6 +65,14 @@ export function useVisualViewportModal(open: boolean): {
       }
     : undefined;
 
+  const fullScreenStyle: CSSProperties | undefined = vvBox
+    ? {
+        top: `${vvBox.top}px`,
+        height: `${vvBox.height}px`,
+        bottom: 'auto',
+      }
+    : undefined;
+
   const sheetStyle: CSSProperties | undefined = vvBox
     ? {
         maxHeight: `${Math.max(200, vvBox.height - 76)}px`,
@@ -81,6 +90,7 @@ export function useVisualViewportModal(open: boolean): {
   return {
     keyboardOpen: Boolean(vvBox),
     overlayStyle,
+    fullScreenStyle,
     sheetStyle,
     onFocusCapture,
   };
