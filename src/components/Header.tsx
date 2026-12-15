@@ -22,6 +22,7 @@ import {
 import type { Trip } from '../types/travel';
 import { AI_IMPORT_PROMPT } from '../utils/importMarkdown';
 import { getShareUrl } from '../utils/liff';
+import { useVisualViewportModal } from '../hooks/useVisualViewportModal';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface HeaderProps {
@@ -72,6 +73,8 @@ export const Header: React.FC<HeaderProps> = ({
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [importText, setImportText] = useState('');
+  const importModalVp = useVisualViewportModal(showImportModal);
+  const tripMetaVp = useVisualViewportModal(showNewModal || showEditMeta);
   const [showTools, setShowTools] = useState(false);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -493,11 +496,16 @@ export const Header: React.FC<HeaderProps> = ({
       {showImportModal && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4"
+          style={importModalVp.overlayStyle}
           onClick={() => setShowImportModal(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="shadow-embedded safe-bottom w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl"
+            onFocusCapture={importModalVp.onFocusCapture}
+            className={`shadow-embedded flex max-h-[88dvh] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 sm:rounded-2xl ${
+              importModalVp.keyboardOpen ? '' : 'safe-bottom'
+            }`}
+            style={importModalVp.sheetStyle}
           >
             <h2 className="font-serif-display text-base font-medium text-[#17161a]">
               匯入備忘錄
@@ -507,6 +515,8 @@ export const Header: React.FC<HeaderProps> = ({
             </p>
             <textarea
               rows={8}
+              autoComplete="off"
+              data-form-type="other"
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder="# 《旅程名稱｜3/7～3/11》&#10;# [ 行程 ]&#10;## 📌 3/7 (六) 台北 → 東京&#10;✈ 0850-1255 BR198 TPE → NRT"
@@ -549,8 +559,20 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Create / Edit Trip Modal */}
       {(showNewModal || showEditMeta) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="shadow-embedded w-full max-w-sm rounded-xl bg-white p-5">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          style={tripMetaVp.overlayStyle}
+          onClick={() => {
+            setShowNewModal(false);
+            setShowEditMeta(false);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onFocusCapture={tripMetaVp.onFocusCapture}
+            className="shadow-embedded flex max-h-[85dvh] w-full max-w-sm flex-col overflow-y-auto overscroll-contain rounded-xl bg-white p-5"
+            style={tripMetaVp.sheetStyle}
+          >
             <h2 className="font-serif-display text-lg font-medium text-[#17161a]">
               {showNewModal ? '新增旅程' : '修改旅程資訊'}
             </h2>
@@ -559,6 +581,8 @@ export const Header: React.FC<HeaderProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">旅程標題</label>
                 <input
                   type="text"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="例如：東京自由行"
@@ -569,6 +593,8 @@ export const Header: React.FC<HeaderProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">日期範圍</label>
                 <input
                   type="text"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={newDates}
                   onChange={(e) => setNewDates(e.target.value)}
                   placeholder="例如：3/7–3/12"

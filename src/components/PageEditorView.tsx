@@ -21,6 +21,7 @@ import {
   Strikethrough,
 } from 'lucide-react';
 import type { TripComment } from '../types/travel';
+import { useVisualViewportModal } from '../hooks/useVisualViewportModal';
 import { markdownToTiptapHtml, PAGE_TEMPLATES } from '../utils/pageMarkdown';
 import { CommentThreadModal } from './CommentThreadModal';
 
@@ -89,6 +90,7 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
 }) => {
   const [selectedSourceId, setSelectedSourceId] = useState('');
   const [linkModal, setLinkModal] = useState<{ label: string; url: string } | null>(null);
+  const linkModalVp = useVisualViewportModal(Boolean(linkModal));
   const [commentModalOpen, setCommentModalOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const latestSectionKeyRef = useRef(sectionKey);
@@ -195,13 +197,13 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
     const { from, to } = editor.state.selection;
     const selectedText = editor.state.doc.textBetween(from, to, ' ');
     const currentHref = (editor.getAttributes('link').href as string) || '';
-    setLinkModal({ label: selectedText || '', url: currentHref || 'https://' });
+    setLinkModal({ label: selectedText || '', url: currentHref });
   };
 
   const applyLink = () => {
     if (!editor || !linkModal) return;
     const url = linkModal.url.trim();
-    if (!url || url === 'https://') {
+    if (!url) {
       editor.chain().focus().unsetLink().run();
       setLinkModal(null);
       return;
@@ -515,14 +517,25 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
 
       {/* Quiet-Luxury Link Modal */}
       {linkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="shadow-embedded w-full max-w-xs rounded-xl bg-white p-5">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          style={linkModalVp.overlayStyle}
+          onClick={() => setLinkModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onFocusCapture={linkModalVp.onFocusCapture}
+            className="shadow-embedded flex max-h-[85dvh] w-full max-w-xs flex-col overflow-y-auto overscroll-contain rounded-xl bg-white p-5"
+            style={linkModalVp.sheetStyle}
+          >
             <h3 className="font-serif-display text-lg font-medium text-[#17161a]">插入連結</h3>
             <div className="mt-3 space-y-3">
               <div>
                 <label className="mb-1 block text-xs text-[#6b6a72]">顯示文字（選填）</label>
                 <input
                   type="text"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={linkModal.label}
                   onChange={(e) => setLinkModal({ ...linkModal, label: e.target.value })}
                   placeholder="例如：官網時刻表"
@@ -533,6 +546,8 @@ export const PageEditorView: React.FC<PageEditorViewProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">網址</label>
                 <input
                   type="url"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={linkModal.url}
                   onChange={(e) => setLinkModal({ ...linkModal, url: e.target.value })}
                   placeholder="https://..."

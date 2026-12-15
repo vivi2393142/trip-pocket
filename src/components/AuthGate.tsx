@@ -109,6 +109,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           <form onSubmit={handleSubmit}>
             <input
               type="password"
+              autoComplete="off"
+              data-form-type="other"
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               placeholder="存取密碼"

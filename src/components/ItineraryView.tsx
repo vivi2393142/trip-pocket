@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, MapPin, MessageSquarePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { Day, Entry, TripComment } from '../types/travel';
+import { useVisualViewportModal } from '../hooks/useVisualViewportModal';
 import { formatTimeRange, getDomainLabel, sortEntriesByTime } from '../utils/timeSort';
 import { CATEGORY_META, getEntryIcon, renderFormattedText, SELECTABLE_KINDS } from '../utils/uiTokens';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -57,41 +58,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const entryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const baseViewportHeightRef = useRef<number>(0);
-  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
-
-  useEffect(() => {
-    if (!expandedEntryId || typeof window === 'undefined' || !window.visualViewport) {
-      setVvBox(null);
-      return;
-    }
-    const vv = window.visualViewport;
-    baseViewportHeightRef.current = Math.max(
-      baseViewportHeightRef.current,
-      window.innerHeight,
-      vv.height,
-    );
-    const update = () => {
-      baseViewportHeightRef.current = Math.max(
-        baseViewportHeightRef.current,
-        window.innerHeight,
-        vv.height,
-      );
-      const keyboardOpen = vv.height < baseViewportHeightRef.current - 100;
-      setVvBox(
-        keyboardOpen
-          ? { top: Math.round(vv.offsetTop), height: Math.round(vv.height) }
-          : null,
-      );
-    };
-    update();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
-    return () => {
-      vv.removeEventListener('resize', update);
-      vv.removeEventListener('scroll', update);
-    };
-  }, [expandedEntryId]);
+  const entryModalVp = useVisualViewportModal(Boolean(expandedEntryId));
+  const dayModalVp = useVisualViewportModal(Boolean(dayModal));
 
   const safeIndex = Math.min(activeDayIndex, Math.max(0, days.length - 1));
   const activeDay = days[safeIndex] || null;
@@ -183,7 +151,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       startTime: '',
       endTime: '',
       kind: 'activity',
-      text: '新行程項目',
+      text: '',
       noteText: '',
       placeName: '',
       placeUrl: '',
@@ -589,35 +557,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         return (
           <div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 sm:items-center sm:p-4"
-            style={
-              vvBox
-                ? {
-                    top: `${vvBox.top}px`,
-                    height: `${vvBox.height}px`,
-                    bottom: 'auto',
-                    paddingBottom: '64px',
-                  }
-                : undefined
-            }
+            style={entryModalVp.overlayStyle}
             onClick={() => setExpandedEntryId(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              onFocusCapture={(e) => {
-                const target = e.target as HTMLElement | null;
-                if (!target) return;
-                window.setTimeout(() => {
-                  target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                }, 150);
-              }}
+              onFocusCapture={entryModalVp.onFocusCapture}
               className="shadow-embedded flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl"
-              style={
-                vvBox
-                  ? {
-                      maxHeight: `${Math.max(220, vvBox.height - 76)}px`,
-                    }
-                  : undefined
-              }
+              style={entryModalVp.sheetStyle}
             >
               <div className="flex shrink-0 items-center justify-between border-b border-[#e3e1dd] px-4 py-3">
                 <h3 className="font-serif-display text-sm font-semibold text-[#17161a]">
@@ -681,6 +628,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   <label className="mb-1 block text-xs text-[#6b6a72]">內容</label>
                   <textarea
                     rows={2}
+                    autoComplete="off"
+                    data-form-type="other"
                     value={editingEntry.text}
                     onChange={(e) =>
                       updateDayEntry(activeDay.id, editingEntry.id, { text: e.target.value })
@@ -703,6 +652,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     <label className="mb-1 block text-xs text-[#6b6a72]">地點名稱（選填）</label>
                     <input
                       type="text"
+                      autoComplete="off"
+                      data-form-type="other"
                       value={editingEntry.placeName}
                       onChange={(e) =>
                         updateDayEntry(activeDay.id, editingEntry.id, {
@@ -717,6 +668,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     <label className="mb-1 block text-xs text-[#6b6a72]">連結（Maps 或網頁，選填）</label>
                     <input
                       type="url"
+                      autoComplete="off"
+                      data-form-type="other"
                       value={editingEntry.placeUrl}
                       onChange={(e) => {
                         const nextUrl = e.target.value;
@@ -749,7 +702,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
               <div
                 className={`flex shrink-0 items-center justify-between border-t border-[#e3e1dd] px-4 py-2.5 ${
-                  vvBox ? '' : 'safe-bottom'
+                  entryModalVp.keyboardOpen ? '' : 'safe-bottom'
                 }`}
               >
                 <button
@@ -776,8 +729,17 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* Quiet-Luxury Day Add/Edit Modal */}
       {dayModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="shadow-embedded w-full max-w-xs rounded-xl bg-white p-5">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          style={dayModalVp.overlayStyle}
+          onClick={() => setDayModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onFocusCapture={dayModalVp.onFocusCapture}
+            className="shadow-embedded flex max-h-[85dvh] w-full max-w-xs flex-col overflow-y-auto overscroll-contain rounded-xl bg-white p-5"
+            style={dayModalVp.sheetStyle}
+          >
             <h3 className="font-serif-display text-lg font-medium text-[#17161a]">
               {dayModal.mode === 'add' ? '新增一天' : '編輯當天標題'}
             </h3>
@@ -786,6 +748,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">日期</label>
                 <input
                   type="text"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={dayModal.label}
                   onChange={(e) => setDayModal({ ...dayModal, label: e.target.value })}
                   placeholder="例如：12/13 (日)"
@@ -796,6 +760,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">當天主題（選填）</label>
                 <input
                   type="text"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={dayModal.title}
                   onChange={(e) => setDayModal({ ...dayModal, title: e.target.value })}
                   placeholder="例如：台北 → 宜蘭 → 武陵農場"

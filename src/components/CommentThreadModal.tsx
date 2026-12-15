@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MessageSquarePlus, Send, X } from 'lucide-react';
 import type { TripComment } from '../types/travel';
+import { useVisualViewportModal } from '../hooks/useVisualViewportModal';
 
 interface CommentThreadModalProps<T extends 'day' | 'entry' | 'section' = 'day' | 'entry' | 'section'> {
   open: boolean;
@@ -47,6 +48,7 @@ export function CommentThreadModal<T extends 'day' | 'entry' | 'section'>({
   const [author, setAuthor] = useState('');
   const [text, setText] = useState('');
   const [composing, setComposing] = useState(false);
+  const modalVp = useVisualViewportModal(open);
 
   const threadComments = comments.filter(
     (c) => c.targetType === targetType && c.targetId === targetId,
@@ -85,11 +87,16 @@ export function CommentThreadModal<T extends 'day' | 'entry' | 'section'>({
   return (
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/35 sm:items-center sm:p-4"
+      style={modalVp.overlayStyle}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="shadow-embedded safe-bottom flex max-h-[82dvh] w-full max-w-sm flex-col rounded-t-2xl bg-white sm:rounded-2xl"
+        onFocusCapture={modalVp.onFocusCapture}
+        className={`shadow-embedded flex max-h-[82dvh] w-full max-w-sm flex-col rounded-t-2xl bg-white sm:rounded-2xl ${
+          modalVp.keyboardOpen ? '' : 'safe-bottom'
+        }`}
+        style={modalVp.sheetStyle}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-2 border-b border-[#e3e1dd] px-5 py-3.5">
@@ -155,6 +162,8 @@ export function CommentThreadModal<T extends 'day' | 'entry' | 'section'>({
               <label className="shrink-0 text-xs text-[#6b6a72]">暱稱</label>
               <input
                 type="text"
+                autoComplete="off"
+                data-form-type="other"
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="例如：阿明"
@@ -164,6 +173,8 @@ export function CommentThreadModal<T extends 'day' | 'entry' | 'section'>({
             <div className="flex items-end gap-2">
               <textarea
                 rows={2}
+                autoComplete="off"
+                data-form-type="other"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={

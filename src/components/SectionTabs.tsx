@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Check, Eye, EyeOff, GripVertical, MessageSquare, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { Section, SectionType } from '../types/travel';
 import type { PageCopySource } from './PageEditorView';
+import { useVisualViewportModal } from '../hooks/useVisualViewportModal';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface SectionTabsProps {
@@ -39,6 +40,7 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
   const [deleteTarget, setDeleteTarget] = useState<Section | null>(null);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const dragRef = useRef<{ idx: number; startY: number } | null>(null);
+  const manageVp = useVisualViewportModal(manageOpen);
 
   return (
     <div className="shrink-0 border-b border-[#e3e1dd] bg-[#f5f4f2]">
@@ -102,8 +104,17 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
 
       {/* Quiet-Luxury Tab Management Modal */}
       {manageOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="shadow-embedded w-full max-w-sm rounded-xl bg-white p-5">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          style={manageVp.overlayStyle}
+          onClick={() => setManageOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onFocusCapture={manageVp.onFocusCapture}
+            className="shadow-embedded flex max-h-[85dvh] w-full max-w-sm flex-col overflow-y-auto overscroll-contain rounded-xl bg-white p-5"
+            style={manageVp.sheetStyle}
+          >
             <div className="flex items-center justify-between">
               <h3 className="font-serif-display text-lg font-medium text-[#17161a]">管理分頁</h3>
               <button
@@ -168,6 +179,8 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                     <div className="relative flex-1">
                       <input
                         type="text"
+                        autoComplete="off"
+                        data-form-type="other"
                         value={sec.title}
                         disabled={isItinerary}
                         onChange={(e) => onRenameSection(sec.key, e.target.value)}
@@ -250,6 +263,8 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
               <div className="flex gap-2">
                 <input
                   type="text"
+                  autoComplete="off"
+                  data-form-type="other"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="例如：行李、購物、注意、想去"
