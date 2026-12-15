@@ -636,7 +636,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   <label className="mb-1 block text-xs text-[#6b6a72]">內容</label>
                   <textarea
                     rows={2}
-                    autoComplete="off"
+                    name="tp_entry_body"
+                    autoComplete="none"
                     data-form-type="other"
                     value={editingEntry.text}
                     onChange={(e) =>
@@ -657,10 +658,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs text-[#6b6a72]">地點名稱（選填）</label>
+                    <label className="mb-1 block text-xs text-[#6b6a72]">地{'\u200C'}點{'\u200C'}名{'\u200C'}稱（選填）</label>
                     <input
                       type="text"
-                      autoComplete="off"
+                      name="tp_entry_loc"
+                      autoComplete="none"
                       data-form-type="other"
                       value={editingEntry.placeName}
                       onChange={(e) =>
@@ -673,10 +675,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-[#6b6a72]">連結（Maps 或網頁，選填）</label>
+                    <label className="mb-1 block text-xs text-[#6b6a72]">連{'\u200C'}結（Maps 或網頁，選填）</label>
                     <input
                       type="url"
-                      autoComplete="off"
+                      name="tp_entry_ref"
+                      autoComplete="none"
                       data-form-type="other"
                       value={editingEntry.placeUrl}
                       onChange={(e) => {
@@ -743,7 +746,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">日期</label>
                 <input
                   type="text"
-                  autoComplete="off"
+                  name="tp_day_lbl"
+                  autoComplete="none"
                   data-form-type="other"
                   value={dayModal.label}
                   onChange={(e) => setDayModal({ ...dayModal, label: e.target.value })}
@@ -755,7 +759,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <label className="mb-1 block text-xs text-[#6b6a72]">當天主題（選填）</label>
                 <input
                   type="text"
-                  autoComplete="off"
+                  name="tp_day_sub"
+                  autoComplete="none"
                   data-form-type="other"
                   value={dayModal.title}
                   onChange={(e) => setDayModal({ ...dayModal, title: e.target.value })}

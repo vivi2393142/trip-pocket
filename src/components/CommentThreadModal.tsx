@@ -159,10 +159,11 @@ export function CommentThreadModal<T extends 'day' | 'entry' | 'section'>({
             className="border-t border-[#e3e1dd] px-5 py-3.5 space-y-2.5"
           >
             <div className="flex items-center gap-2">
-              <label className="shrink-0 text-xs text-[#6b6a72]">暱稱</label>
+              <label className="shrink-0 text-xs text-[#6b6a72]">暱{'\u200C'}稱</label>
               <input
                 type="text"
-                autoComplete="off"
+                name="tp_cmt_alias"
+                autoComplete="none"
                 data-form-type="other"
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
@@ -173,7 +174,8 @@ export function CommentThreadModal<T extends 'day' | 'entry' | 'section'>({
             <div className="flex items-end gap-2">
               <textarea
                 rows={2}
-                autoComplete="off"
+                name="tp_cmt_msg"
+                autoComplete="none"
                 data-form-type="other"
                 value={text}
                 onChange={(e) => setText(e.target.value)}

@@ -60,9 +60,10 @@ export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange }) 
       <div className="flex items-center gap-1">
         <input
           type="text"
+          name={`tp_tm_${label}`}
           inputMode="numeric"
           pattern="[0-9]*"
-          autoComplete="off"
+          autoComplete="none"
           data-form-type="other"
           maxLength={focused ? 4 : 5}
           value={displayValue}

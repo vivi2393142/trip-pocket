@@ -535,7 +535,8 @@ export const Header: React.FC<HeaderProps> = ({
             </p>
             <textarea
               rows={8}
-              autoComplete="off"
+              name="tp_import_md"
+              autoComplete="none"
               data-form-type="other"
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
@@ -598,10 +599,11 @@ export const Header: React.FC<HeaderProps> = ({
             </h2>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs text-[#6b6a72]">旅程標題</label>
+                <label className="mb-1 block text-xs text-[#6b6a72]">旅{'\u200C'}程{'\u200C'}標{'\u200C'}題</label>
                 <input
                   type="text"
-                  autoComplete="off"
+                  name="tp_trip_lbl"
+                  autoComplete="none"
                   data-form-type="other"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
@@ -610,10 +612,11 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#6b6a72]">日期範圍</label>
+                <label className="mb-1 block text-xs text-[#6b6a72]">日{'\u200C'}期{'\u200C'}範{'\u200C'}圍</label>
                 <input
                   type="text"
-                  autoComplete="off"
+                  name="tp_trip_rng"
+                  autoComplete="none"
                   data-form-type="other"
                   value={newDates}
                   onChange={(e) => setNewDates(e.target.value)}

@@ -149,10 +149,11 @@ export const NoteMiniEditor: React.FC<NoteMiniEditorProps> = ({
             <h3 className="font-serif-display text-base font-medium text-[#17161a]">插入連結</h3>
             <div className="mt-3 space-y-2.5">
               <div>
-                <label className="mb-1 block text-xs text-[#6b6a72]">顯示文字（選填）</label>
+                <label className="mb-1 block text-xs text-[#6b6a72]">顯{'\u200C'}示{'\u200C'}文{'\u200C'}字（選填）</label>
                 <input
                   type="text"
-                  autoComplete="off"
+                  name="tp_link_lbl_1"
+                  autoComplete="none"
                   data-form-type="other"
                   value={linkModal.label}
                   onChange={(e) => setLinkModal({ ...linkModal, label: e.target.value })}
@@ -161,10 +162,11 @@ export const NoteMiniEditor: React.FC<NoteMiniEditorProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#6b6a72]">網址</label>
+                <label className="mb-1 block text-xs text-[#6b6a72]">網{'\u200C'}址</label>
                 <input
                   type="url"
-                  autoComplete="off"
+                  name="tp_link_href_1"
+                  autoComplete="none"
                   data-form-type="other"
                   value={linkModal.url}
                   onChange={(e) => setLinkModal({ ...linkModal, url: e.target.value })}

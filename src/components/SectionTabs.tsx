@@ -179,7 +179,8 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
                     <div className="relative flex-1">
                       <input
                         type="text"
-                        autoComplete="off"
+                        name={`tp_sec_${sec.key}`}
+                        autoComplete="none"
                         data-form-type="other"
                         value={sec.title}
                         disabled={isItinerary}
@@ -263,7 +264,8 @@ export const SectionTabs: React.FC<SectionTabsProps> = ({
               <div className="flex gap-2">
                 <input
                   type="text"
-                  autoComplete="off"
+                  name="tp_sec_new"
+                  autoComplete="none"
                   data-form-type="other"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
