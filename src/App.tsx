@@ -6,12 +6,14 @@ import { Header } from './components/Header';
 import { ItineraryView } from './components/ItineraryView';
 import { PageEditorView, type PageCopySource } from './components/PageEditorView';
 import { SectionTabs } from './components/SectionTabs';
+import { VersionHistoryModal } from './components/VersionHistoryModal';
 import { createSeedTrips } from './data/seedTrips';
 import { getMetaFlag, loadTripsFromIdb, saveTripsToIdb, setMetaFlag } from './db/indexedDb';
 import type { SectionType, Trip, TripComment } from './types/travel';
 import { parseAppleNotesMarkdown } from './utils/importMarkdown';
 import { getShareTokenFromLocation, initLiffAndGetDisplayName, isLiffBrowser } from './utils/liff';
 import { markdownToTiptapHtml, sectionToMarkdown } from './utils/pageMarkdown';
+import { saveTripVersion } from './utils/versionHistory';
 
 function uid(): string {
   return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -22,6 +24,8 @@ export function App() {
   const [activeTripId, setActiveTripId] = useState<string>('');
   const [activeSectionKey, setActiveSectionKey] = useState<string>('itinerary');
   const [editMode, setEditMode] = useState<boolean>(false);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const editSessionRef = useRef<{ tripId: string; updatedAt: string; lastAutoSaveAt: number } | null>(null);
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>(
     navigator.onLine ? 'local' : 'offline',
   );
@@ -669,9 +673,43 @@ export function App() {
     const imported = parseAppleNotesMarkdown(content, trips.length);
     const next = [...trips, imported];
     persistTrips(next);
+    void saveTripVersion(imported, 'import', '匯入 Markdown', cloudEnabled);
     setActiveTripId(imported.id);
     setActiveSectionKey(imported.sections[0]?.key || 'itinerary');
     setEditMode(false);
+  };
+
+  const handleToggleEditMode = () => {
+    if (!editMode) {
+      if (activeTrip) {
+        const now = Date.now();
+        const prev = editSessionRef.current;
+        if (!prev || prev.tripId !== activeTrip.id || now - prev.lastAutoSaveAt > 3 * 60 * 1000) {
+          void saveTripVersion(activeTrip, 'manual', '編輯前自動備份', cloudEnabled);
+        }
+        editSessionRef.current = {
+          tripId: activeTrip.id,
+          updatedAt: activeTrip.updatedAt,
+          lastAutoSaveAt: now,
+        };
+      }
+      setEditMode(true);
+    } else {
+      if (
+        activeTrip &&
+        editSessionRef.current &&
+        editSessionRef.current.tripId === activeTrip.id &&
+        editSessionRef.current.updatedAt !== activeTrip.updatedAt
+      ) {
+        void saveTripVersion(activeTrip, 'manual', '完成編輯', cloudEnabled);
+        editSessionRef.current = {
+          tripId: activeTrip.id,
+          updatedAt: activeTrip.updatedAt,
+          lastAutoSaveAt: Date.now(),
+        };
+      }
+      setEditMode(false);
+    }
   };
 
   const handleFetchOgThumb = async (dayId: string, entryId: string, url: string) => {
@@ -918,7 +956,7 @@ export function App() {
         showComments={showComments}
         syncStatus={syncStatus}
         onSelectTrip={handleSelectTrip}
-        onToggleEditMode={() => setEditMode((v) => !v)}
+        onToggleEditMode={handleToggleEditMode}
         onToggleShowComments={toggleShowComments}
         onCreateTrip={handleCreateTrip}
         onUpdateTripMeta={(title, datesLabel) =>
@@ -948,6 +986,7 @@ export function App() {
           setEditMode(false);
           setPreviewShare(true);
         }}
+        onOpenHistory={() => setHistoryOpen(true)}
         onDeleteTrip={(tripId) => {
           const targetId = tripId || activeTrip?.id;
           if (!targetId) return;
@@ -1136,6 +1175,23 @@ export function App() {
           </p>
         </div>
       )}
+
+      <VersionHistoryModal
+        open={historyOpen}
+        trip={activeTrip}
+        cloudEnabled={cloudEnabled}
+        onClose={() => setHistoryOpen(false)}
+        onRestored={(restoredTrip) => {
+          const stamped: Trip = {
+            ...restoredTrip,
+            updatedAt: new Date().toISOString(),
+          };
+          const next = trips.map((t) => (t.id === stamped.id ? stamped : t));
+          persistTrips(next);
+          setActiveSectionKey(stamped.sections[0]?.key || 'itinerary');
+          setEditMode(false);
+        }}
+      />
     </div>
   );
 }

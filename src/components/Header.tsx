@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileUp,
+  History,
   Lock,
   MessageSquare,
   Pencil,
@@ -39,6 +40,7 @@ interface HeaderProps {
   onArchiveTrip: (tripId: string, archived: boolean) => void;
   onUpdateShareToken: (tripId: string, token: string | undefined) => void;
   onPreviewShare?: () => void;
+  onOpenHistory?: () => void;
   onDeleteTrip: (tripId?: string) => void;
   onImportMarkdown: (content: string) => void;
   onRestoreBackup: (trips: Trip[]) => void;
@@ -59,6 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
   onArchiveTrip,
   onUpdateShareToken,
   onPreviewShare,
+  onOpenHistory,
   onDeleteTrip,
   onImportMarkdown,
   onRestoreBackup,
@@ -320,6 +323,23 @@ export const Header: React.FC<HeaderProps> = ({
                         ))}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* Version History */}
+                {activeTrip && onOpenHistory && (
+                  <div className="mt-1 border-t border-[#e3e1dd] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        onOpenHistory();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-[#6b6a72] hover:bg-[#f9f8f6] hover:text-[#17161a]"
+                    >
+                      <History className="h-4 w-4" />
+                      版本紀錄（還原）
+                    </button>
                   </div>
                 )}
 

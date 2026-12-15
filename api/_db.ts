@@ -102,6 +102,15 @@ export async function ensureSchema(db: Client): Promise<void> {
         text TEXT NOT NULL,
         created_at TEXT NOT NULL
       )`,
+      `CREATE TABLE IF NOT EXISTS trip_versions (
+        id TEXT PRIMARY KEY,
+        trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+        source TEXT NOT NULL DEFAULT 'manual',
+        summary TEXT NOT NULL DEFAULT '',
+        snapshot_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_trip_versions_trip_created ON trip_versions(trip_id, created_at DESC)`,
     ],
     'write',
   );
