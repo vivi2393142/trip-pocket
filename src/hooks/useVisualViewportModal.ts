@@ -72,7 +72,7 @@ export function useVisualViewportModal(open: boolean): {
 
   const onFocusCapture = (e: FocusEvent<HTMLElement>) => {
     const target = e.target as HTMLElement | null;
-    if (!target) return;
+    if (!target || target.isContentEditable) return;
     window.setTimeout(() => {
       target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }, 150);

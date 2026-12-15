@@ -129,7 +129,7 @@ export const NoteMiniEditor: React.FC<NoteMiniEditorProps> = ({
 
       <div
         onClick={() => editor?.chain().focus().run()}
-        className="max-h-48 overflow-y-auto rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-3 py-2"
+        className="rounded-lg border border-[#e3e1dd] bg-[#f9f8f6] px-3 py-2"
       >
         <EditorContent editor={editor} />
       </div>
